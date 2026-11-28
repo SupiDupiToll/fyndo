@@ -13,3 +13,10 @@ __pycache__
 cloudflare-env.d.ts
 shots
 .taste-skill
+
+# Drucker-Zertifikate (selbstsigniert, privat)
+printer/certs/
+
+# Druckserver-Token (lokal, geheim)
+printer/.print-token
+printer/.print-host
