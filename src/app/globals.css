@@ -10,6 +10,22 @@
   --color-accent-hover: oklch(0.48 0.22 265);
   --color-primary: oklch(0.55 0.22 265);
   --color-primary-hover: oklch(0.48 0.22 265);
+
+  /* Fyndo landing palette: teal on paper */
+  --color-f-bg: #f7f9f8;
+  --color-f-surface: #ebf0ee;
+  --color-f-tile: #f2f6f4;
+  --color-f-ink: #06525c;
+  --color-f-muted: #2f737d;
+  --color-f-line: #d7e0dd;
+  --color-f-line-strong: #b9cdc9;
+  --color-f-dark: #04262b;
+  --color-f-dark-2: #08343a;
+  --color-f-dark-ink: #eef6f4;
+  --color-f-dark-muted: #a7c3c4;
+  --color-f-amber: #a8661f;
+  --color-f-green: #2e6b4f;
+  --color-f-red: #a33a2a;
 }
 
 body {

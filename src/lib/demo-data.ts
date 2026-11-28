@@ -478,7 +478,7 @@ export const demoPosProducts: DemoProduct[] = [
     id: "pos-erdbeer",
     title: "Erdbeere Kugel",
     description: "Fruchtig mit echten Erdbeerstücken.",
-    imageUrl: img("photo-1498747942102-5635fef5b90b", 400),
+    imageUrl: img("photo-1464965911861-746a04b4bca6", 400),
     price: 150,
     kind: "PRODUCT",
     voucherMode: null,

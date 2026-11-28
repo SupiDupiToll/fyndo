@@ -3,7 +3,19 @@ import type { NextRequest } from "next/server";
 
 const GATE_PASSWORD = "123";
 const GATE_COOKIE = "gate_pass";
-const EXCLUDED_PATHS = ["/gate", "/_next", "/api", "/pos", "/demos", "/favicon.ico", "/robots.txt"];
+const EXCLUDED_PATHS = [
+  "/",
+  "/gate",
+  "/_next",
+  "/api",
+  "/pos",
+  "/demos",
+  "/features",
+  "/landing",
+  "/icon.svg",
+  "/favicon.ico",
+  "/robots.txt",
+];
 
 // POS-Ansage-MP3s liegen als Static Assets unter `public/pos-audio`. Der
 // Direktzugriff wird gesperrt; ausgeliefert werden sie ausschließlich über die
