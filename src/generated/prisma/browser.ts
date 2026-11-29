@@ -52,3 +52,13 @@ export type GiftCard = Prisma.GiftCardModel
  * 
  */
 export type ThirdPartyOrder = Prisma.ThirdPartyOrderModel
+/**
+ * Model ShippingVoucher
+ * 
+ */
+export type ShippingVoucher = Prisma.ShippingVoucherModel
+/**
+ * Model ShippingVoucherActivation
+ * 
+ */
+export type ShippingVoucherActivation = Prisma.ShippingVoucherActivationModel

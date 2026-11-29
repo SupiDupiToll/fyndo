@@ -403,7 +403,9 @@ export const ModelName = {
   Order: 'Order',
   PosNumberCard: 'PosNumberCard',
   GiftCard: 'GiftCard',
-  ThirdPartyOrder: 'ThirdPartyOrder'
+  ThirdPartyOrder: 'ThirdPartyOrder',
+  ShippingVoucher: 'ShippingVoucher',
+  ShippingVoucherActivation: 'ShippingVoucherActivation'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -419,7 +421,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "payout" | "product" | "order" | "posNumberCard" | "giftCard" | "thirdPartyOrder"
+    modelProps: "user" | "payout" | "product" | "order" | "posNumberCard" | "giftCard" | "thirdPartyOrder" | "shippingVoucher" | "shippingVoucherActivation"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -941,6 +943,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ShippingVoucher: {
+      payload: Prisma.$ShippingVoucherPayload<ExtArgs>
+      fields: Prisma.ShippingVoucherFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ShippingVoucherFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ShippingVoucherFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload>
+        }
+        findFirst: {
+          args: Prisma.ShippingVoucherFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ShippingVoucherFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload>
+        }
+        findMany: {
+          args: Prisma.ShippingVoucherFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload>[]
+        }
+        create: {
+          args: Prisma.ShippingVoucherCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload>
+        }
+        createMany: {
+          args: Prisma.ShippingVoucherCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ShippingVoucherCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload>[]
+        }
+        delete: {
+          args: Prisma.ShippingVoucherDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload>
+        }
+        update: {
+          args: Prisma.ShippingVoucherUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload>
+        }
+        deleteMany: {
+          args: Prisma.ShippingVoucherDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ShippingVoucherUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ShippingVoucherUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload>[]
+        }
+        upsert: {
+          args: Prisma.ShippingVoucherUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherPayload>
+        }
+        aggregate: {
+          args: Prisma.ShippingVoucherAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateShippingVoucher>
+        }
+        groupBy: {
+          args: Prisma.ShippingVoucherGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShippingVoucherGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ShippingVoucherCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShippingVoucherCountAggregateOutputType> | number
+        }
+      }
+    }
+    ShippingVoucherActivation: {
+      payload: Prisma.$ShippingVoucherActivationPayload<ExtArgs>
+      fields: Prisma.ShippingVoucherActivationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ShippingVoucherActivationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ShippingVoucherActivationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload>
+        }
+        findFirst: {
+          args: Prisma.ShippingVoucherActivationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ShippingVoucherActivationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload>
+        }
+        findMany: {
+          args: Prisma.ShippingVoucherActivationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload>[]
+        }
+        create: {
+          args: Prisma.ShippingVoucherActivationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload>
+        }
+        createMany: {
+          args: Prisma.ShippingVoucherActivationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ShippingVoucherActivationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload>[]
+        }
+        delete: {
+          args: Prisma.ShippingVoucherActivationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload>
+        }
+        update: {
+          args: Prisma.ShippingVoucherActivationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload>
+        }
+        deleteMany: {
+          args: Prisma.ShippingVoucherActivationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ShippingVoucherActivationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ShippingVoucherActivationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload>[]
+        }
+        upsert: {
+          args: Prisma.ShippingVoucherActivationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShippingVoucherActivationPayload>
+        }
+        aggregate: {
+          args: Prisma.ShippingVoucherActivationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateShippingVoucherActivation>
+        }
+        groupBy: {
+          args: Prisma.ShippingVoucherActivationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShippingVoucherActivationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ShippingVoucherActivationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShippingVoucherActivationCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1127,6 +1277,41 @@ export const ThirdPartyOrderScalarFieldEnum = {
 } as const
 
 export type ThirdPartyOrderScalarFieldEnum = (typeof ThirdPartyOrderScalarFieldEnum)[keyof typeof ThirdPartyOrderScalarFieldEnum]
+
+
+export const ShippingVoucherScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  description: 'description',
+  merchantId: 'merchantId',
+  shopName: 'shopName',
+  shopDomain: 'shopDomain',
+  logoUrl: 'logoUrl',
+  benefit: 'benefit',
+  discountCents: 'discountCents',
+  maxUses: 'maxUses',
+  perUserLimit: 'perUserLimit',
+  validUntil: 'validUntil',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ShippingVoucherScalarFieldEnum = (typeof ShippingVoucherScalarFieldEnum)[keyof typeof ShippingVoucherScalarFieldEnum]
+
+
+export const ShippingVoucherActivationScalarFieldEnum = {
+  id: 'id',
+  voucherId: 'voucherId',
+  userId: 'userId',
+  code: 'code',
+  status: 'status',
+  activatedAt: 'activatedAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ShippingVoucherActivationScalarFieldEnum = (typeof ShippingVoucherActivationScalarFieldEnum)[keyof typeof ShippingVoucherActivationScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1364,6 +1549,34 @@ export type EnumThirdPartyOrderStatusFieldRefInput<$PrismaModel> = FieldRefInput
 export type ListEnumThirdPartyOrderStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ThirdPartyOrderStatus[]'>
     
 
+
+/**
+ * Reference to a field of type 'ShippingVoucherBenefit'
+ */
+export type EnumShippingVoucherBenefitFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShippingVoucherBenefit'>
+    
+
+
+/**
+ * Reference to a field of type 'ShippingVoucherBenefit[]'
+ */
+export type ListEnumShippingVoucherBenefitFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShippingVoucherBenefit[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ShippingVoucherActivationStatus'
+ */
+export type EnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShippingVoucherActivationStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ShippingVoucherActivationStatus[]'
+ */
+export type ListEnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShippingVoucherActivationStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -1522,6 +1735,8 @@ export type GlobalOmitConfig = {
   posNumberCard?: Prisma.PosNumberCardOmit
   giftCard?: Prisma.GiftCardOmit
   thirdPartyOrder?: Prisma.ThirdPartyOrderOmit
+  shippingVoucher?: Prisma.ShippingVoucherOmit
+  shippingVoucherActivation?: Prisma.ShippingVoucherActivationOmit
 }
 
 /* Types for Logging */

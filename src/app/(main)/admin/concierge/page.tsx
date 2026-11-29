@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AdminShippingVouchers } from "@/components/admin-shipping-vouchers";
 
 type TPO = {
   id: string;
@@ -41,6 +42,7 @@ export default function AdminConciergePage() {
   const [adminNote, setAdminNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<"orders" | "vouchers">("orders");
 
   function loadOrders() {
     setLoading(true);
@@ -94,18 +96,43 @@ export default function AdminConciergePage() {
     finally { setSaving(false); }
   }
 
-  if (loading) return <div className="text-mute">Lade...</div>;
-
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Concierge</h1>
-        <p className="text-mute mt-1">Drittshop-Anfragen verwalten.</p>
+        <p className="text-mute mt-1">Drittshop-Anfragen und Versandgutscheine verwalten.</p>
       </div>
 
+      <div className="flex gap-1 rounded-xl bg-tile p-1 w-fit">
+        <button
+          type="button"
+          onClick={() => setTab("orders")}
+          className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${
+            tab === "orders" ? "bg-white text-ink shadow-sm" : "text-mute hover:text-ink"
+          }`}
+        >
+          Anfragen
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("vouchers")}
+          className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${
+            tab === "vouchers" ? "bg-white text-ink shadow-sm" : "text-mute hover:text-ink"
+          }`}
+        >
+          Versandgutscheine
+        </button>
+      </div>
+
+      {tab === "vouchers" ? (
+        <AdminShippingVouchers />
+      ) : (
+        <>
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      {orders.length === 0 ? (
+      {loading ? (
+        <p className="text-mute">Lade...</p>
+      ) : orders.length === 0 ? (
         <p className="text-mute">Keine Anfragen.</p>
       ) : (
         <div className="space-y-3">
@@ -185,6 +212,8 @@ export default function AdminConciergePage() {
             </div>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

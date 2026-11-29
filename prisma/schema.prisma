@@ -57,6 +57,17 @@ enum PayoutStatus {
   FAILED
 }
 
+enum ShippingVoucherBenefit {
+  FREE_SHIPPING
+  SHIPPING_DISCOUNT
+}
+
+enum ShippingVoucherActivationStatus {
+  ACTIVE
+  USED
+  CANCELLED
+}
+
 model User {
   id               String             @id @default(cuid())
   stackUserId      String             @unique
@@ -72,6 +83,7 @@ model User {
   products         Product[]
   giftCards        GiftCard[]
   payouts          Payout[]
+  shippingVoucherActivations ShippingVoucherActivation[]
 }
 
 model Payout {
@@ -205,4 +217,41 @@ model ThirdPartyOrder {
   fulfilledAt         DateTime?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
+}
+
+model ShippingVoucher {
+  id            String                     @id @default(cuid())
+  title         String
+  description   String?
+  merchantId    Int?
+  shopName      String
+  shopDomain    String?
+  logoUrl       String?
+  benefit       ShippingVoucherBenefit     @default(FREE_SHIPPING)
+  discountCents Int?
+  maxUses       Int?
+  perUserLimit  Int                        @default(1)
+  validUntil    DateTime?
+  isActive      Boolean                    @default(true)
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+  activations   ShippingVoucherActivation[]
+
+  @@index([isActive, validUntil])
+}
+
+model ShippingVoucherActivation {
+  id          String                          @id @default(cuid())
+  voucherId   String
+  voucher     ShippingVoucher                 @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User                            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code        String                          @unique
+  status      ShippingVoucherActivationStatus @default(ACTIVE)
+  activatedAt DateTime                        @default(now())
+  usedAt      DateTime?
+  createdAt   DateTime                        @default(now())
+
+  @@index([voucherId, status])
+  @@index([userId])
 }

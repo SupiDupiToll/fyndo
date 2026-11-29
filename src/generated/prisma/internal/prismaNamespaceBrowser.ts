@@ -57,7 +57,9 @@ export const ModelName = {
   Order: 'Order',
   PosNumberCard: 'PosNumberCard',
   GiftCard: 'GiftCard',
-  ThirdPartyOrder: 'ThirdPartyOrder'
+  ThirdPartyOrder: 'ThirdPartyOrder',
+  ShippingVoucher: 'ShippingVoucher',
+  ShippingVoucherActivation: 'ShippingVoucherActivation'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -223,6 +225,41 @@ export const ThirdPartyOrderScalarFieldEnum = {
 } as const
 
 export type ThirdPartyOrderScalarFieldEnum = (typeof ThirdPartyOrderScalarFieldEnum)[keyof typeof ThirdPartyOrderScalarFieldEnum]
+
+
+export const ShippingVoucherScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  description: 'description',
+  merchantId: 'merchantId',
+  shopName: 'shopName',
+  shopDomain: 'shopDomain',
+  logoUrl: 'logoUrl',
+  benefit: 'benefit',
+  discountCents: 'discountCents',
+  maxUses: 'maxUses',
+  perUserLimit: 'perUserLimit',
+  validUntil: 'validUntil',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ShippingVoucherScalarFieldEnum = (typeof ShippingVoucherScalarFieldEnum)[keyof typeof ShippingVoucherScalarFieldEnum]
+
+
+export const ShippingVoucherActivationScalarFieldEnum = {
+  id: 'id',
+  voucherId: 'voucherId',
+  userId: 'userId',
+  code: 'code',
+  status: 'status',
+  activatedAt: 'activatedAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ShippingVoucherActivationScalarFieldEnum = (typeof ShippingVoucherActivationScalarFieldEnum)[keyof typeof ShippingVoucherActivationScalarFieldEnum]
 
 
 export const SortOrder = {

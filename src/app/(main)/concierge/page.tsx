@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { RabattSection } from "@/components/rabatt-section";
+import { ShippingVoucherSection } from "@/components/shipping-voucher-section";
 
 type ShopPreview = {
   canonicalUrl: string;
@@ -21,6 +22,7 @@ function ConciergeForm() {
   const [quantity, setQuantity] = useState(1);
   const [options, setOptions] = useState("");
   const [estimatedPrice, setEstimatedPrice] = useState("");
+  const [voucherCode, setVoucherCode] = useState("");
   const [preview, setPreview] = useState<ShopPreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [loadingSubmit, setLoadingSubmit] = useState(false);
@@ -36,6 +38,7 @@ function ConciergeForm() {
     const parts: string[] = [`Menge: ${quantity}`];
     if (options.trim()) parts.push(`Optionen: ${options.trim()}`);
     if (estimatedPrice.trim()) parts.push(`Geschätzter Preis: ${estimatedPrice.trim()}€`);
+    if (voucherCode.trim()) parts.push(`Versandgutschein: ${voucherCode.trim()}`);
     return parts.join(" | ");
   }
 
@@ -77,7 +80,7 @@ function ConciergeForm() {
 
       setMessage(data.message ?? "Anfrage wurde gesendet.");
       setPreview(null);
-      setProductUrl(""); setQuantity(1); setOptions(""); setEstimatedPrice("");
+      setProductUrl(""); setQuantity(1); setOptions(""); setEstimatedPrice(""); setVoucherCode("");
     } catch {
       setError("Bestellung konnte nicht erstellt werden.");
     } finally { setLoadingSubmit(false); }
@@ -135,6 +138,22 @@ function ConciergeForm() {
           />
         </div>
 
+        <div>
+          <label className="block text-sm font-bold text-ink mb-2">
+            Versandgutschein-Code (optional)
+          </label>
+          <input
+            type="text"
+            value={voucherCode}
+            onChange={(e) => setVoucherCode(e.target.value)}
+            placeholder="z.B. VERSAND-ABC123XY"
+            className="w-full bg-white border border-line rounded-xl px-5 py-4 outline-none focus:border-accent transition-colors font-mono text-sm"
+          />
+          <p className="mt-1.5 text-xs text-mute">
+            Aktiviere unten einen Versandgutschein und übernimm den Code direkt in deine Bestellung.
+          </p>
+        </div>
+
         <div className="bg-accent/5 border border-accent/20 rounded-xl p-6 flex items-start gap-4">
           <i className="fa-solid fa-circle-info text-accent mt-0.5"></i>
           <div>
@@ -171,7 +190,14 @@ function ConciergeForm() {
 
       <div className="border-t border-line my-16" />
 
-      <section className="mb-12">
+      <ShippingVoucherSection
+        onUseCode={(code) => {
+          setVoucherCode(code);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
+
+      <section className="mb-12 mt-16">
         <div className="flex items-start gap-4 mb-8 bg-accent/5 border border-accent/20 rounded-2xl p-6">
           <i className="fa-solid fa-percent text-accent text-xl mt-0.5"></i>
           <div>
@@ -205,6 +231,7 @@ function ConciergeForm() {
               <p><span className="font-semibold text-ink">Menge:</span> {quantity}</p>
               {options && <p><span className="font-semibold text-ink">Optionen:</span> {options}</p>}
               {estimatedPrice && <p><span className="font-semibold text-ink">Geschätzter Preis:</span> {estimatedPrice}€</p>}
+              {voucherCode && <p><span className="font-semibold text-ink">Versandgutschein:</span> {voucherCode}</p>}
             </div>
 
             <p className="text-sm text-mute mb-6">

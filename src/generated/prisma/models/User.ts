@@ -249,6 +249,7 @@ export type UserWhereInput = {
   products?: Prisma.ProductListRelationFilter
   giftCards?: Prisma.GiftCardListRelationFilter
   payouts?: Prisma.PayoutListRelationFilter
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -266,6 +267,7 @@ export type UserOrderByWithRelationInput = {
   products?: Prisma.ProductOrderByRelationAggregateInput
   giftCards?: Prisma.GiftCardOrderByRelationAggregateInput
   payouts?: Prisma.PayoutOrderByRelationAggregateInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -286,6 +288,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   products?: Prisma.ProductListRelationFilter
   giftCards?: Prisma.GiftCardListRelationFilter
   payouts?: Prisma.PayoutListRelationFilter
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationListRelationFilter
 }, "id" | "stackUserId" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -335,6 +338,7 @@ export type UserCreateInput = {
   products?: Prisma.ProductCreateNestedManyWithoutSellerInput
   giftCards?: Prisma.GiftCardCreateNestedManyWithoutBuyerInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -352,6 +356,7 @@ export type UserUncheckedCreateInput = {
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutSellerInput
   giftCards?: Prisma.GiftCardUncheckedCreateNestedManyWithoutBuyerInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -369,6 +374,7 @@ export type UserUpdateInput = {
   products?: Prisma.ProductUpdateManyWithoutSellerNestedInput
   giftCards?: Prisma.GiftCardUpdateManyWithoutBuyerNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -386,6 +392,7 @@ export type UserUncheckedUpdateInput = {
   products?: Prisma.ProductUncheckedUpdateManyWithoutSellerNestedInput
   giftCards?: Prisma.GiftCardUncheckedUpdateManyWithoutBuyerNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -572,6 +579,20 @@ export type UserUpdateOneRequiredWithoutThirdPartyOrdersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutThirdPartyOrdersInput, Prisma.UserUpdateWithoutThirdPartyOrdersInput>, Prisma.UserUncheckedUpdateWithoutThirdPartyOrdersInput>
 }
 
+export type UserCreateNestedOneWithoutShippingVoucherActivationsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShippingVoucherActivationsInput, Prisma.UserUncheckedCreateWithoutShippingVoucherActivationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShippingVoucherActivationsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutShippingVoucherActivationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShippingVoucherActivationsInput, Prisma.UserUncheckedCreateWithoutShippingVoucherActivationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShippingVoucherActivationsInput
+  upsert?: Prisma.UserUpsertWithoutShippingVoucherActivationsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutShippingVoucherActivationsInput, Prisma.UserUpdateWithoutShippingVoucherActivationsInput>, Prisma.UserUncheckedUpdateWithoutShippingVoucherActivationsInput>
+}
+
 export type UserCreateWithoutPayoutsInput = {
   id?: string
   stackUserId: string
@@ -586,6 +607,7 @@ export type UserCreateWithoutPayoutsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderCreateNestedManyWithoutUserInput
   products?: Prisma.ProductCreateNestedManyWithoutSellerInput
   giftCards?: Prisma.GiftCardCreateNestedManyWithoutBuyerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPayoutsInput = {
@@ -602,6 +624,7 @@ export type UserUncheckedCreateWithoutPayoutsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderUncheckedCreateNestedManyWithoutUserInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutSellerInput
   giftCards?: Prisma.GiftCardUncheckedCreateNestedManyWithoutBuyerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPayoutsInput = {
@@ -634,6 +657,7 @@ export type UserUpdateWithoutPayoutsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderUpdateManyWithoutUserNestedInput
   products?: Prisma.ProductUpdateManyWithoutSellerNestedInput
   giftCards?: Prisma.GiftCardUpdateManyWithoutBuyerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPayoutsInput = {
@@ -650,6 +674,7 @@ export type UserUncheckedUpdateWithoutPayoutsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderUncheckedUpdateManyWithoutUserNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutSellerNestedInput
   giftCards?: Prisma.GiftCardUncheckedUpdateManyWithoutBuyerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProductsInput = {
@@ -666,6 +691,7 @@ export type UserCreateWithoutProductsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderCreateNestedManyWithoutUserInput
   giftCards?: Prisma.GiftCardCreateNestedManyWithoutBuyerInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProductsInput = {
@@ -682,6 +708,7 @@ export type UserUncheckedCreateWithoutProductsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderUncheckedCreateNestedManyWithoutUserInput
   giftCards?: Prisma.GiftCardUncheckedCreateNestedManyWithoutBuyerInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProductsInput = {
@@ -714,6 +741,7 @@ export type UserUpdateWithoutProductsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderUpdateManyWithoutUserNestedInput
   giftCards?: Prisma.GiftCardUpdateManyWithoutBuyerNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProductsInput = {
@@ -730,6 +758,7 @@ export type UserUncheckedUpdateWithoutProductsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderUncheckedUpdateManyWithoutUserNestedInput
   giftCards?: Prisma.GiftCardUncheckedUpdateManyWithoutBuyerNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutOrdersInput = {
@@ -746,6 +775,7 @@ export type UserCreateWithoutOrdersInput = {
   products?: Prisma.ProductCreateNestedManyWithoutSellerInput
   giftCards?: Prisma.GiftCardCreateNestedManyWithoutBuyerInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutOrdersInput = {
@@ -762,6 +792,7 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutSellerInput
   giftCards?: Prisma.GiftCardUncheckedCreateNestedManyWithoutBuyerInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutOrdersInput = {
@@ -794,6 +825,7 @@ export type UserUpdateWithoutOrdersInput = {
   products?: Prisma.ProductUpdateManyWithoutSellerNestedInput
   giftCards?: Prisma.GiftCardUpdateManyWithoutBuyerNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOrdersInput = {
@@ -810,6 +842,7 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   products?: Prisma.ProductUncheckedUpdateManyWithoutSellerNestedInput
   giftCards?: Prisma.GiftCardUncheckedUpdateManyWithoutBuyerNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutGiftCardsInput = {
@@ -826,6 +859,7 @@ export type UserCreateWithoutGiftCardsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderCreateNestedManyWithoutUserInput
   products?: Prisma.ProductCreateNestedManyWithoutSellerInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutGiftCardsInput = {
@@ -842,6 +876,7 @@ export type UserUncheckedCreateWithoutGiftCardsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderUncheckedCreateNestedManyWithoutUserInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutSellerInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutGiftCardsInput = {
@@ -874,6 +909,7 @@ export type UserUpdateWithoutGiftCardsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderUpdateManyWithoutUserNestedInput
   products?: Prisma.ProductUpdateManyWithoutSellerNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGiftCardsInput = {
@@ -890,6 +926,7 @@ export type UserUncheckedUpdateWithoutGiftCardsInput = {
   thirdPartyOrders?: Prisma.ThirdPartyOrderUncheckedUpdateManyWithoutUserNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutSellerNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutThirdPartyOrdersInput = {
@@ -906,6 +943,7 @@ export type UserCreateWithoutThirdPartyOrdersInput = {
   products?: Prisma.ProductCreateNestedManyWithoutSellerInput
   giftCards?: Prisma.GiftCardCreateNestedManyWithoutBuyerInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutThirdPartyOrdersInput = {
@@ -922,6 +960,7 @@ export type UserUncheckedCreateWithoutThirdPartyOrdersInput = {
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutSellerInput
   giftCards?: Prisma.GiftCardUncheckedCreateNestedManyWithoutBuyerInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutThirdPartyOrdersInput = {
@@ -954,6 +993,7 @@ export type UserUpdateWithoutThirdPartyOrdersInput = {
   products?: Prisma.ProductUpdateManyWithoutSellerNestedInput
   giftCards?: Prisma.GiftCardUpdateManyWithoutBuyerNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutThirdPartyOrdersInput = {
@@ -970,6 +1010,91 @@ export type UserUncheckedUpdateWithoutThirdPartyOrdersInput = {
   products?: Prisma.ProductUncheckedUpdateManyWithoutSellerNestedInput
   giftCards?: Prisma.GiftCardUncheckedUpdateManyWithoutBuyerNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  shippingVoucherActivations?: Prisma.ShippingVoucherActivationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutShippingVoucherActivationsInput = {
+  id?: string
+  stackUserId: string
+  email: string
+  displayName: string
+  role?: $Enums.UserRole
+  sellerName?: string | null
+  sellerBalanceCents?: number
+  posSettings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  orders?: Prisma.OrderCreateNestedManyWithoutUserInput
+  thirdPartyOrders?: Prisma.ThirdPartyOrderCreateNestedManyWithoutUserInput
+  products?: Prisma.ProductCreateNestedManyWithoutSellerInput
+  giftCards?: Prisma.GiftCardCreateNestedManyWithoutBuyerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+}
+
+export type UserUncheckedCreateWithoutShippingVoucherActivationsInput = {
+  id?: string
+  stackUserId: string
+  email: string
+  displayName: string
+  role?: $Enums.UserRole
+  sellerName?: string | null
+  sellerBalanceCents?: number
+  posSettings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
+  thirdPartyOrders?: Prisma.ThirdPartyOrderUncheckedCreateNestedManyWithoutUserInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutSellerInput
+  giftCards?: Prisma.GiftCardUncheckedCreateNestedManyWithoutBuyerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+}
+
+export type UserCreateOrConnectWithoutShippingVoucherActivationsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutShippingVoucherActivationsInput, Prisma.UserUncheckedCreateWithoutShippingVoucherActivationsInput>
+}
+
+export type UserUpsertWithoutShippingVoucherActivationsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutShippingVoucherActivationsInput, Prisma.UserUncheckedUpdateWithoutShippingVoucherActivationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutShippingVoucherActivationsInput, Prisma.UserUncheckedCreateWithoutShippingVoucherActivationsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutShippingVoucherActivationsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutShippingVoucherActivationsInput, Prisma.UserUncheckedUpdateWithoutShippingVoucherActivationsInput>
+}
+
+export type UserUpdateWithoutShippingVoucherActivationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  stackUserId?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  sellerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sellerBalanceCents?: Prisma.IntFieldUpdateOperationsInput | number
+  posSettings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
+  thirdPartyOrders?: Prisma.ThirdPartyOrderUpdateManyWithoutUserNestedInput
+  products?: Prisma.ProductUpdateManyWithoutSellerNestedInput
+  giftCards?: Prisma.GiftCardUpdateManyWithoutBuyerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutShippingVoucherActivationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  stackUserId?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  sellerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sellerBalanceCents?: Prisma.IntFieldUpdateOperationsInput | number
+  posSettings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
+  thirdPartyOrders?: Prisma.ThirdPartyOrderUncheckedUpdateManyWithoutUserNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutSellerNestedInput
+  giftCards?: Prisma.GiftCardUncheckedUpdateManyWithoutBuyerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
 }
 
 
@@ -983,6 +1108,7 @@ export type UserCountOutputType = {
   products: number
   giftCards: number
   payouts: number
+  shippingVoucherActivations: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -991,6 +1117,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   products?: boolean | UserCountOutputTypeCountProductsArgs
   giftCards?: boolean | UserCountOutputTypeCountGiftCardsArgs
   payouts?: boolean | UserCountOutputTypeCountPayoutsArgs
+  shippingVoucherActivations?: boolean | UserCountOutputTypeCountShippingVoucherActivationsArgs
 }
 
 /**
@@ -1038,6 +1165,13 @@ export type UserCountOutputTypeCountPayoutsArgs<ExtArgs extends runtime.Types.Ex
   where?: Prisma.PayoutWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountShippingVoucherActivationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ShippingVoucherActivationWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1054,6 +1188,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   products?: boolean | Prisma.User$productsArgs<ExtArgs>
   giftCards?: boolean | Prisma.User$giftCardsArgs<ExtArgs>
   payouts?: boolean | Prisma.User$payoutsArgs<ExtArgs>
+  shippingVoucherActivations?: boolean | Prisma.User$shippingVoucherActivationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1100,6 +1235,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   products?: boolean | Prisma.User$productsArgs<ExtArgs>
   giftCards?: boolean | Prisma.User$giftCardsArgs<ExtArgs>
   payouts?: boolean | Prisma.User$payoutsArgs<ExtArgs>
+  shippingVoucherActivations?: boolean | Prisma.User$shippingVoucherActivationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1113,6 +1249,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     products: Prisma.$ProductPayload<ExtArgs>[]
     giftCards: Prisma.$GiftCardPayload<ExtArgs>[]
     payouts: Prisma.$PayoutPayload<ExtArgs>[]
+    shippingVoucherActivations: Prisma.$ShippingVoucherActivationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1523,6 +1660,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   products<T extends Prisma.User$productsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$productsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   giftCards<T extends Prisma.User$giftCardsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$giftCardsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GiftCardPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   payouts<T extends Prisma.User$payoutsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$payoutsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  shippingVoucherActivations<T extends Prisma.User$shippingVoucherActivationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$shippingVoucherActivationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShippingVoucherActivationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2071,6 +2209,30 @@ export type User$payoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
   take?: number
   skip?: number
   distinct?: Prisma.PayoutScalarFieldEnum | Prisma.PayoutScalarFieldEnum[]
+}
+
+/**
+ * User.shippingVoucherActivations
+ */
+export type User$shippingVoucherActivationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShippingVoucherActivation
+   */
+  select?: Prisma.ShippingVoucherActivationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShippingVoucherActivation
+   */
+  omit?: Prisma.ShippingVoucherActivationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShippingVoucherActivationInclude<ExtArgs> | null
+  where?: Prisma.ShippingVoucherActivationWhereInput
+  orderBy?: Prisma.ShippingVoucherActivationOrderByWithRelationInput | Prisma.ShippingVoucherActivationOrderByWithRelationInput[]
+  cursor?: Prisma.ShippingVoucherActivationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ShippingVoucherActivationScalarFieldEnum | Prisma.ShippingVoucherActivationScalarFieldEnum[]
 }
 
 /**

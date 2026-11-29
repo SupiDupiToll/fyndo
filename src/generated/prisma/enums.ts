@@ -80,3 +80,20 @@ export const PayoutStatus = {
 } as const
 
 export type PayoutStatus = (typeof PayoutStatus)[keyof typeof PayoutStatus]
+
+
+export const ShippingVoucherBenefit = {
+  FREE_SHIPPING: 'FREE_SHIPPING',
+  SHIPPING_DISCOUNT: 'SHIPPING_DISCOUNT'
+} as const
+
+export type ShippingVoucherBenefit = (typeof ShippingVoucherBenefit)[keyof typeof ShippingVoucherBenefit]
+
+
+export const ShippingVoucherActivationStatus = {
+  ACTIVE: 'ACTIVE',
+  USED: 'USED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type ShippingVoucherActivationStatus = (typeof ShippingVoucherActivationStatus)[keyof typeof ShippingVoucherActivationStatus]

@@ -416,6 +416,40 @@ export type EnumThirdPartyOrderStatusWithAggregatesFilter<$PrismaModel = never> 
   _max?: Prisma.NestedEnumThirdPartyOrderStatusFilter<$PrismaModel>
 }
 
+export type EnumShippingVoucherBenefitFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShippingVoucherBenefit | Prisma.EnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  in?: $Enums.ShippingVoucherBenefit[] | Prisma.ListEnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ShippingVoucherBenefit[] | Prisma.ListEnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumShippingVoucherBenefitFilter<$PrismaModel> | $Enums.ShippingVoucherBenefit
+}
+
+export type EnumShippingVoucherBenefitWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShippingVoucherBenefit | Prisma.EnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  in?: $Enums.ShippingVoucherBenefit[] | Prisma.ListEnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ShippingVoucherBenefit[] | Prisma.ListEnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumShippingVoucherBenefitWithAggregatesFilter<$PrismaModel> | $Enums.ShippingVoucherBenefit
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumShippingVoucherBenefitFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumShippingVoucherBenefitFilter<$PrismaModel>
+}
+
+export type EnumShippingVoucherActivationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShippingVoucherActivationStatus | Prisma.EnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ShippingVoucherActivationStatus[] | Prisma.ListEnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ShippingVoucherActivationStatus[] | Prisma.ListEnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumShippingVoucherActivationStatusFilter<$PrismaModel> | $Enums.ShippingVoucherActivationStatus
+}
+
+export type EnumShippingVoucherActivationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShippingVoucherActivationStatus | Prisma.EnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ShippingVoucherActivationStatus[] | Prisma.ListEnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ShippingVoucherActivationStatus[] | Prisma.ListEnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumShippingVoucherActivationStatusWithAggregatesFilter<$PrismaModel> | $Enums.ShippingVoucherActivationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumShippingVoucherActivationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumShippingVoucherActivationStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -791,6 +825,40 @@ export type NestedEnumThirdPartyOrderStatusWithAggregatesFilter<$PrismaModel = n
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumThirdPartyOrderStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumThirdPartyOrderStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumShippingVoucherBenefitFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShippingVoucherBenefit | Prisma.EnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  in?: $Enums.ShippingVoucherBenefit[] | Prisma.ListEnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ShippingVoucherBenefit[] | Prisma.ListEnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumShippingVoucherBenefitFilter<$PrismaModel> | $Enums.ShippingVoucherBenefit
+}
+
+export type NestedEnumShippingVoucherBenefitWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShippingVoucherBenefit | Prisma.EnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  in?: $Enums.ShippingVoucherBenefit[] | Prisma.ListEnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ShippingVoucherBenefit[] | Prisma.ListEnumShippingVoucherBenefitFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumShippingVoucherBenefitWithAggregatesFilter<$PrismaModel> | $Enums.ShippingVoucherBenefit
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumShippingVoucherBenefitFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumShippingVoucherBenefitFilter<$PrismaModel>
+}
+
+export type NestedEnumShippingVoucherActivationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShippingVoucherActivationStatus | Prisma.EnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ShippingVoucherActivationStatus[] | Prisma.ListEnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ShippingVoucherActivationStatus[] | Prisma.ListEnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumShippingVoucherActivationStatusFilter<$PrismaModel> | $Enums.ShippingVoucherActivationStatus
+}
+
+export type NestedEnumShippingVoucherActivationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShippingVoucherActivationStatus | Prisma.EnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ShippingVoucherActivationStatus[] | Prisma.ListEnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ShippingVoucherActivationStatus[] | Prisma.ListEnumShippingVoucherActivationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumShippingVoucherActivationStatusWithAggregatesFilter<$PrismaModel> | $Enums.ShippingVoucherActivationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumShippingVoucherActivationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumShippingVoucherActivationStatusFilter<$PrismaModel>
 }
 
 
