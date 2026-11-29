@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, Check, PlayCircle } from "lucide-react";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 export function BrowserShot({
   src,
@@ -82,10 +83,15 @@ export function FeatureHero({
           <div className="f-feature-hero__actions">
             {actions ?? (
               <>
-                <Link href="/demos" className="f-btn f-btn--primary f-btn--lg">
-                  <PlayCircle className="f-arrow" aria-hidden="true" />
-                  Demo öffnen
-                </Link>
+                <LandingCta
+                  guestHref="/demos"
+                  guestLabel="Demo öffnen"
+                  authHref="/products"
+                  authLabel="Zur App"
+                  className="f-btn f-btn--primary f-btn--lg"
+                  icon={<PlayCircle className="f-arrow" aria-hidden="true" />}
+                  iconPosition="start"
+                />
                 <Link href="/features/kiosk" className="f-btn f-btn--secondary f-btn--lg">
                   Kiosk ansehen
                   <ArrowRight className="f-arrow" aria-hidden="true" />
@@ -174,6 +180,8 @@ export function FeatureCta({
   text,
   primaryHref,
   primaryLabel,
+  primaryAuthHref,
+  primaryAuthLabel,
   secondaryHref,
   secondaryLabel,
 }: {
@@ -182,6 +190,8 @@ export function FeatureCta({
   text: ReactNode;
   primaryHref: string;
   primaryLabel: string;
+  primaryAuthHref?: string;
+  primaryAuthLabel?: string;
   secondaryHref: string;
   secondaryLabel: string;
 }) {
@@ -194,10 +204,14 @@ export function FeatureCta({
           <p className="f-feature-cta__text">{text}</p>
         </div>
         <div className="f-feature-cta__actions">
-          <Link href={primaryHref} className="f-btn f-btn--inverse f-btn--lg">
-            {primaryLabel}
-            <ArrowRight className="f-arrow" aria-hidden="true" />
-          </Link>
+          <LandingCta
+            guestHref={primaryHref}
+            guestLabel={primaryLabel}
+            authHref={primaryAuthHref ?? primaryHref}
+            authLabel={primaryAuthLabel ?? primaryLabel}
+            className="f-btn f-btn--inverse f-btn--lg"
+            icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+          />
           <Link href={secondaryHref} className="f-btn f-btn--ghost-dark f-btn--lg">
             {secondaryLabel}
           </Link>

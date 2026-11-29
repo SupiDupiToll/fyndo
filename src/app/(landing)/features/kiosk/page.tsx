@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import {
   ArrowRight,
   Bell,
@@ -16,6 +15,7 @@ import {
   FeatureHero,
   FeatureStats,
 } from "@/components/landing/feature-page";
+import { LandingCta } from "@/components/landing/landing-cta";
 import { LandingFooter } from "@/components/landing/close";
 
 export const metadata: Metadata = {
@@ -72,14 +72,23 @@ export default function KioskFeaturePage() {
         ]}
         actions={
           <>
-            <Link href="/demos/pos" className="f-btn f-btn--primary f-btn--lg">
-              <PlayCircle className="f-arrow" aria-hidden="true" />
-              Kiosk testen
-            </Link>
-            <Link href="/demos/pos-board" className="f-btn f-btn--secondary f-btn--lg">
-              Bestellübersicht
-              <ArrowRight className="f-arrow" aria-hidden="true" />
-            </Link>
+            <LandingCta
+              guestHref="/demos/pos"
+              guestLabel="Kiosk testen"
+              authHref="/admin/pos"
+              authLabel="Zur POS-Kasse"
+              className="f-btn f-btn--primary f-btn--lg"
+              icon={<PlayCircle className="f-arrow" aria-hidden="true" />}
+              iconPosition="start"
+            />
+            <LandingCta
+              guestHref="/demos/pos-board"
+              guestLabel="Bestellübersicht"
+              authHref="/admin/pos"
+              authLabel="Zum POS-Dashboard"
+              className="f-btn f-btn--secondary f-btn--lg"
+              icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+            />
           </>
         }
         image="/landing/pos-kiosk.webp"
@@ -207,6 +216,8 @@ export default function KioskFeaturePage() {
         text="Der Kiosk läuft im Browser. Bestellboard, Verwaltung und Bon-Drucker laufen daneben."
         primaryHref="/demos/pos"
         primaryLabel="Kiosk testen"
+        primaryAuthHref="/admin/pos"
+        primaryAuthLabel="Zur POS-Kasse"
         secondaryHref="/features/marktplatz"
         secondaryLabel="Marktplatz ansehen"
       />

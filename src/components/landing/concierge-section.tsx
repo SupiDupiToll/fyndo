@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ArrowRight, Check, Globe, Link2 } from "lucide-react";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 const STEPS = [
   ["URL einfügen", "Fyndo liest Shop, Produkt, Preis und Bild."],
@@ -45,10 +45,14 @@ export function ConciergeSection() {
           </div>
 
           <div className="f-btn-row mt-8">
-            <Link href="/demos/marketplace/concierge" className="f-btn f-btn--primary">
-              Concierge öffnen
-              <ArrowRight className="f-arrow" aria-hidden="true" />
-            </Link>
+            <LandingCta
+              guestHref="/demos/marketplace/concierge"
+              guestLabel="Concierge öffnen"
+              authHref="/concierge"
+              authLabel="Zu Concierge"
+              className="f-btn f-btn--primary"
+              icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+            />
           </div>
         </div>
 

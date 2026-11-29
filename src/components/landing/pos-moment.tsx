@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
-import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 const STEPS = [
   { title: "Bestellung geht ein", text: "Die Nummer erscheint groß auf dem Board, links unter In Bearbeitung." },
@@ -64,10 +64,14 @@ export function PosMoment() {
               </p>
 
               <div className="f-pos__cta">
-                <Link href="/demos/pos-board" className="f-btn f-btn--inverse">
-                  Bestellübersicht testen
-                  <ArrowRight className="f-arrow" aria-hidden="true" />
-                </Link>
+                <LandingCta
+                  guestHref="/demos/pos-board"
+                  guestLabel="Bestellübersicht testen"
+                  authHref="/admin/pos"
+                  authLabel="Zur POS-Kasse"
+                  className="f-btn f-btn--inverse"
+                  icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+                />
               </div>
             </div>
 

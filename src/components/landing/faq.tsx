@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 const QUESTIONS = [
   {
@@ -36,10 +36,14 @@ export function Faq() {
             einfach und klick dich durch.
           </p>
           <div className="f-btn-row mt-8">
-            <Link href="/demos" className="f-btn f-btn--primary">
-              Demo öffnen
-              <ArrowRight className="f-arrow" aria-hidden="true" />
-            </Link>
+            <LandingCta
+              guestHref="/demos"
+              guestLabel="Demo öffnen"
+              authHref="/products"
+              authLabel="Zur App"
+              className="f-btn f-btn--primary"
+              icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+            />
           </div>
         </div>
 

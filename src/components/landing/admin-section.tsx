@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Bell, Check, Printer, ShieldCheck, Wallet } from "lucide-react";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 const POINTS = [
   "Auszahlungen freigeben",
@@ -62,10 +63,14 @@ export function AdminSection() {
           </div>
 
           <div className="f-btn-row mt-8">
-            <Link href="/demos/marketplace/admin" className="f-btn f-btn--primary">
-              Admin ansehen
-              <ArrowRight className="f-arrow" aria-hidden="true" />
-            </Link>
+            <LandingCta
+              guestHref="/demos/marketplace/admin"
+              guestLabel="Admin ansehen"
+              authHref="/admin"
+              authLabel="Zum Admin"
+              className="f-btn f-btn--primary"
+              icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+            />
             <Link href="/features/kiosk" className="f-btn f-btn--secondary">
               Kiosk-Modus
             </Link>

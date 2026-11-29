@@ -254,6 +254,10 @@
   font-weight: 600;
   text-decoration: none;
   color: var(--f-muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
   transition: color 150ms var(--f-ease);
 }
 

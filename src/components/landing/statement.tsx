@@ -2,8 +2,8 @@
 
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 const WORDS = [
   "Vom",
@@ -79,10 +79,14 @@ export function Statement({ still = false }: { still?: boolean }) {
             Marktplatz, Kasse und Bestellungen lesen dieselben Daten. Du pflegst
             ein Sortiment, nicht vier.
           </p>
-          <Link href="/demos" className="f-btn f-btn--primary">
-            Demo öffnen
-            <ArrowRight className="f-arrow" aria-hidden="true" />
-          </Link>
+          <LandingCta
+            guestHref="/demos"
+            guestLabel="Demo öffnen"
+            authHref="/products"
+            authLabel="Zum Marktplatz"
+            className="f-btn f-btn--primary"
+            icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+          />
         </div>
       </div>
     </section>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Check, Gift, Ticket } from "lucide-react";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 const POINTS = [
   "Code per Link einlösen",
@@ -51,10 +52,14 @@ export function GiftSection() {
           </div>
 
           <div className="f-btn-row mt-8">
-            <Link href="/demos/marketplace/gift-cards" className="f-btn f-btn--primary">
-              Gutschein kaufen
-              <ArrowRight className="f-arrow" aria-hidden="true" />
-            </Link>
+            <LandingCta
+              guestHref="/demos/marketplace/gift-cards"
+              guestLabel="Gutschein kaufen"
+              authHref="/gift-cards"
+              authLabel="Zu Gutscheinen"
+              className="f-btn f-btn--primary"
+              icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+            />
             <Link href="/features/marktplatz" className="f-btn f-btn--secondary">
               Mehr zum Marktplatz
             </Link>

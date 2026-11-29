@@ -7,6 +7,7 @@ import {
   FeatureHero,
   FeatureStats,
 } from "@/components/landing/feature-page";
+import { LandingCta } from "@/components/landing/landing-cta";
 import { LandingFooter } from "@/components/landing/close";
 
 export const metadata: Metadata = {
@@ -30,10 +31,15 @@ export default function MarktplatzFeaturePage() {
         ]}
         actions={
           <>
-            <Link href="/demos/marketplace" className="f-btn f-btn--primary f-btn--lg">
-              <PlayCircle className="f-arrow" aria-hidden="true" />
-              Marktplatz öffnen
-            </Link>
+            <LandingCta
+              guestHref="/demos/marketplace"
+              guestLabel="Marktplatz öffnen"
+              authHref="/products"
+              authLabel="Zum Marktplatz"
+              className="f-btn f-btn--primary f-btn--lg"
+              icon={<PlayCircle className="f-arrow" aria-hidden="true" />}
+              iconPosition="start"
+            />
             <Link href="/features/kiosk" className="f-btn f-btn--secondary f-btn--lg">
               Kiosk ansehen
               <ArrowRight className="f-arrow" aria-hidden="true" />
@@ -138,6 +144,8 @@ export default function MarktplatzFeaturePage() {
         text="Alle Produkte, Varianten und Gutscheine mit Beispieldaten. Ohne Konto, ohne echtes Checkout."
         primaryHref="/demos/marketplace"
         primaryLabel="Marktplatz öffnen"
+        primaryAuthHref="/products"
+        primaryAuthLabel="Zum Marktplatz"
         secondaryHref="/features/kiosk"
         secondaryLabel="Kiosk-Modus ansehen"
       />

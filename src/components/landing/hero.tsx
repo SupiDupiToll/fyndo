@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, PlayCircle, Sparkles } from "lucide-react";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 function HeroWindow() {
   return (
@@ -54,10 +55,15 @@ export function Hero() {
           </p>
 
           <div className="f-hero__actions">
-            <Link href="/demos" className="f-btn f-btn--primary f-btn--lg">
-              <PlayCircle className="f-arrow" aria-hidden="true" />
-              Demo öffnen
-            </Link>
+            <LandingCta
+              guestHref="/demos"
+              guestLabel="Demo öffnen"
+              authHref="/products"
+              authLabel="Zum Marktplatz"
+              className="f-btn f-btn--primary f-btn--lg"
+              icon={<PlayCircle className="f-arrow" aria-hidden="true" />}
+              iconPosition="start"
+            />
             <Link href="/features/marktplatz" className="f-btn f-btn--secondary f-btn--lg">
               Marktplatz im Detail
               <ArrowRight className="f-arrow" aria-hidden="true" />

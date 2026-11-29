@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { useUser } from "@hexclave/next";
 
 const TABS = [
   {
@@ -15,6 +16,8 @@ const TABS = [
     text: "Produkte, Preise und Verkäufer liegen in einer Übersicht. Varianten und Gutscheine inklusive.",
     href: "/demos/marketplace",
     link: "Marktplatz öffnen",
+    authHref: "/products",
+    authLink: "Zum Marktplatz",
   },
   {
     id: "checkout",
@@ -25,6 +28,8 @@ const TABS = [
     text: "Ein Ablauf für Produkt, Gutscheincode und Zahlung. RBank, QR oder bar.",
     href: "/demos/marketplace/checkout/p-airpods",
     link: "Checkout ansehen",
+    authHref: "/products",
+    authLink: "Zum Marktplatz",
   },
   {
     id: "gutscheine",
@@ -35,6 +40,8 @@ const TABS = [
     text: "Betrag wählen, persönliche Nachricht mitgeben. Der Code bleibt mit Restbetrag gültig.",
     href: "/demos/marketplace/gift-cards",
     link: "Gutscheine öffnen",
+    authHref: "/gift-cards",
+    authLink: "Zu Gutscheinen",
   },
   {
     id: "concierge",
@@ -45,12 +52,15 @@ const TABS = [
     text: "Produkt-URL einfügen, Angebot prüfen und die Bestellung durch vier Status begleiten.",
     href: "/demos/marketplace/concierge",
     link: "Concierge öffnen",
+    authHref: "/concierge",
+    authLink: "Zu Concierge",
   },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
 export function AppTour() {
+  const user = useUser();
   const [active, setActive] = useState<TabId>("marktplatz");
   const reduce = useReducedMotion();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -137,8 +147,11 @@ export function AppTour() {
                   <p className="f-tour__caption">{current.caption}</p>
                   <p className="f-tour__text">{current.text}</p>
                 </div>
-                <Link href={current.href} className="f-link-arrow">
-                  {current.link}
+                <Link
+                  href={user ? current.authHref : current.href}
+                  className="f-link-arrow"
+                >
+                  {user ? current.authLink : current.link}
                   <ArrowRight className="f-arrow" aria-hidden="true" />
                 </Link>
               </div>

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Menu, X } from "lucide-react";
+import { useUser } from "@hexclave/next";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 const LINKS = [
   { href: "/features/marktplatz", label: "Marktplatz" },
@@ -12,6 +14,7 @@ const LINKS = [
 ];
 
 export function LandingNav() {
+  const user = useUser();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -46,13 +49,27 @@ export function LandingNav() {
           </nav>
 
           <div className="f-nav__actions">
-            <Link href="/handler/sign-in" className="f-nav__signin">
-              Anmelden
-            </Link>
-            <Link href="/demos" className="f-btn f-btn--primary">
-              Demo öffnen
-              <ArrowRight className="f-arrow" aria-hidden="true" />
-            </Link>
+            {user ? (
+              <button
+                type="button"
+                className="f-nav__signin"
+                onClick={() => user.signOut()}
+              >
+                Abmelden
+              </button>
+            ) : (
+              <Link href="/handler/sign-in" className="f-nav__signin">
+                Anmelden
+              </Link>
+            )}
+            <LandingCta
+              guestHref="/demos"
+              guestLabel="Demo öffnen"
+              authHref="/products"
+              authLabel="Zum Marktplatz"
+              className="f-btn f-btn--primary"
+              icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+            />
             <button
               type="button"
               className="f-nav__toggle"
@@ -81,13 +98,31 @@ export function LandingNav() {
             </Link>
           ))}
           <div className="f-menu__foot">
-            <Link href="/handler/sign-in" className="f-btn f-btn--secondary" onClick={() => setOpen(false)}>
-              Anmelden
-            </Link>
-            <Link href="/demos" className="f-btn f-btn--primary" onClick={() => setOpen(false)}>
-              Demo öffnen
-              <ArrowRight className="f-arrow" aria-hidden="true" />
-            </Link>
+            {user ? (
+              <button
+                type="button"
+                className="f-btn f-btn--secondary"
+                onClick={() => {
+                  user.signOut();
+                  setOpen(false);
+                }}
+              >
+                Abmelden
+              </button>
+            ) : (
+              <Link href="/handler/sign-in" className="f-btn f-btn--secondary" onClick={() => setOpen(false)}>
+                Anmelden
+              </Link>
+            )}
+            <LandingCta
+              guestHref="/demos"
+              guestLabel="Demo öffnen"
+              authHref="/products"
+              authLabel="Zum Marktplatz"
+              className="f-btn f-btn--primary"
+              icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+              onClick={() => setOpen(false)}
+            />
           </div>
         </div>
       ) : null}

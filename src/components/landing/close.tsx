@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Monitor, ShoppingBag, Store } from "lucide-react";
+import { LandingCta } from "@/components/landing/landing-cta";
 
 const QUICK_LINKS = [
   {
@@ -115,10 +116,14 @@ export function LandingClose() {
             Checkout, ohne Konto.
           </p>
           <div className="f-close__actions">
-            <Link href="/demos" className="f-btn f-btn--primary f-btn--lg">
-              Demo öffnen
-              <ArrowRight className="f-arrow" aria-hidden="true" />
-            </Link>
+            <LandingCta
+              guestHref="/demos"
+              guestLabel="Demo öffnen"
+              authHref="/products"
+              authLabel="Zum Marktplatz"
+              className="f-btn f-btn--primary f-btn--lg"
+              icon={<ArrowRight className="f-arrow" aria-hidden="true" />}
+            />
           </div>
         </div>
 
