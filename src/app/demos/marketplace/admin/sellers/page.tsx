@@ -1,7 +1,5 @@
 import { demoVendors } from "@/lib/demo-data";
 
-export const dynamic = "force-dynamic";
-
 export default function DemoAdminSellersPage() {
   const sellers = demoVendors.filter((v) => v.role !== "SUPER_ADMIN");
 

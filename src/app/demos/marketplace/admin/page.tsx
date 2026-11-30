@@ -1,8 +1,6 @@
 import { formatEuro } from "@/lib/format";
 import { getDemoAdminStats } from "@/lib/demo-data";
 
-export const dynamic = "force-dynamic";
-
 export default function DemoAdminDashboardPage() {
   const stats = getDemoAdminStats();
 

@@ -1,8 +1,6 @@
 import { demoThirdPartyOrders } from "@/lib/demo-data";
 import { formatEuro } from "@/lib/format";
 
-export const dynamic = "force-dynamic";
-
 const statusLabels: Record<string, string> = {
   REQUESTED: "Anfrage",
   QUOTED: "Preis gesetzt",

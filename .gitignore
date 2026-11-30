@@ -20,3 +20,6 @@ printer/certs/
 # Druckserver-Token (lokal, geheim)
 printer/.print-token
 printer/.print-host
+
+# statischer VPS-Build (pnpm build:static)
+/out

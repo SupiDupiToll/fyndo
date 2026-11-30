@@ -2,8 +2,6 @@ import { PosKiosk } from "@/components/pos/pos-kiosk";
 import { getDemoPosProducts, type DemoProduct } from "@/lib/demo-data";
 import { POS_SETTINGS_DEFAULTS } from "@/lib/pos-settings";
 
-export const dynamic = "force-dynamic";
-
 function toPosProduct(p: DemoProduct) {
   return {
     id: p.id,

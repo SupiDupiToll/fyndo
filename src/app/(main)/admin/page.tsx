@@ -1,45 +1,63 @@
-import { requireSellerOrSuperAdmin } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+"use client";
+
 import { formatEuro } from "@/lib/format";
+import { useApi } from "@/lib/use-api";
 import { VendorPayoutRequestButton } from "@/components/vendor-payout-request-button";
-import type { Prisma, OrderStatus } from "@/generated/prisma/client";
 
-export const dynamic = "force-dynamic";
+type RecentPaidOrder = {
+  id: string;
+  title: string;
+  buyerName: string | null;
+  amountCents: number;
+  giftCardDeduction: number | null;
+  createdAt: string;
+};
 
-export default async function AdminDashboardPage() {
-  const user = await requireSellerOrSuperAdmin();
+type Overview = {
+  productCount: number;
+  orderCount: number;
+  paidOrderCount: number;
+  cashRevenueCents: number;
+  giftCardRevenueCents: number;
+  thirdPartyCount: number | null;
+  recentPaidOrders: RecentPaidOrder[];
+};
+
+type AdminOverviewResponse = {
+  overview: Overview;
+  sellerName: string | null;
+  balance: number;
+  user: {
+    id: string;
+    displayName: string;
+    role: string;
+    sellerName: string | null;
+  };
+};
+
+export default function AdminDashboardPage() {
+  const { data, error, loading } = useApi<AdminOverviewResponse>("/api/admin/overview");
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-accent" />
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return <p className="text-red-600">{error ?? "Kennzahlen konnten nicht geladen werden."}</p>;
+  }
+
+  const { overview, balance, user } = data;
   const isSuperAdmin = user.role === "SUPER_ADMIN";
 
-  const productFilter = isSuperAdmin ? {} : { sellerId: user.id };
-  const paidStatuses: OrderStatus[] = ["PAID", "DONE"];
-  const paidOrderFilter = {
-    status: { in: paidStatuses },
-    ...(isSuperAdmin ? {} : { product: { sellerId: user.id } }),
-  };
-  type RecentPaidOrder = Prisma.OrderGetPayload<{
-    include: {
-      product: { select: { title: true } };
-      user: { select: { displayName: true } };
-    };
-  }>;
-
-  const [productCount, orderCount, paidOrderCount, paidOrderTotals, recentPaidOrders] = await Promise.all([
-    prisma.product.count({ where: { ...productFilter } }),
-    prisma.order.count({ where: isSuperAdmin ? {} : { product: { sellerId: user.id } } }),
-    prisma.order.count({ where: paidOrderFilter }),
-    prisma.order.aggregate({ where: paidOrderFilter, _sum: { amountCents: true, giftCardDeduction: true } }),
-    prisma.order.findMany({
-      where: paidOrderFilter,
-      include: { product: { select: { title: true } }, user: { select: { displayName: true } } },
-      orderBy: { createdAt: "desc" },
-      take: 10,
-    }) as Promise<RecentPaidOrder[]>,
-  ]);
-
-  const cashRevenue = paidOrderTotals._sum?.amountCents ?? 0;
-  const giftCardRevenue = paidOrderTotals._sum?.giftCardDeduction ?? 0;
+  const cashRevenue = overview.cashRevenueCents;
+  const giftCardRevenue = overview.giftCardRevenueCents;
   const grossRevenue = cashRevenue + giftCardRevenue;
-  const tpoCount = isSuperAdmin ? await prisma.thirdPartyOrder.count() : null;
+  const tpoCount = overview.thirdPartyCount;
+  const recentPaidOrders = overview.recentPaidOrders ?? [];
 
   return (
     <div className="space-y-8">
@@ -51,15 +69,15 @@ export default async function AdminDashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-line bg-white p-5">
           <p className="text-sm text-mute font-medium">Produkte</p>
-          <p className="text-3xl font-bold mt-1">{productCount}</p>
+          <p className="text-3xl font-bold mt-1">{overview.productCount}</p>
         </div>
         <div className="rounded-2xl border border-line bg-white p-5">
           <p className="text-sm text-mute font-medium">Bestellungen</p>
-          <p className="text-3xl font-bold mt-1">{orderCount}</p>
+          <p className="text-3xl font-bold mt-1">{overview.orderCount}</p>
         </div>
         <div className="rounded-2xl border border-line bg-white p-5">
           <p className="text-sm text-mute font-medium">Bezahlte Bestellungen</p>
-          <p className="text-3xl font-bold mt-1">{paidOrderCount}</p>
+          <p className="text-3xl font-bold mt-1">{overview.paidOrderCount}</p>
         </div>
         <div className="rounded-2xl border border-line bg-white p-5">
           <p className="text-sm text-mute font-medium">Umsatz</p>
@@ -69,7 +87,7 @@ export default async function AdminDashboardPage() {
         {!isSuperAdmin && (
           <div className="rounded-2xl border-2 border-accent bg-accent/5 p-5">
             <p className="text-sm text-accent font-semibold">Geldbeutel</p>
-            <p className="text-3xl font-black mt-1 text-accent">{formatEuro(user.sellerBalanceCents)}</p>
+            <p className="text-3xl font-black mt-1 text-accent">{formatEuro(balance)}</p>
             <p className="mt-1 text-xs text-mute">Verfügbar für Auszahlung</p>
           </div>
         )}
@@ -87,7 +105,7 @@ export default async function AdminDashboardPage() {
             <div className="max-w-2xl">
               <h2 className="text-xl font-bold">Auszahlung</h2>
               <p className="mt-2 text-sm text-mute">
-                Dein Guthaben beträgt <strong>{formatEuro(user.sellerBalanceCents)}</strong>.
+                Dein Guthaben beträgt <strong>{formatEuro(balance)}</strong>.
                 Bei einer Auszahlung wird eine Gebühr von 5% + 55&nbsp;Cent erhoben.
                 Der Betrag wird direkt auf dein RBank-Konto überwiesen (E-Mail-Adresse wird dafür aufgelöst).
               </p>
@@ -109,9 +127,9 @@ export default async function AdminDashboardPage() {
             {recentPaidOrders.map((o) => (
               <div key={o.id} className="flex items-center justify-between rounded-xl border border-line bg-white px-5 py-3">
                 <div>
-                  <p className="font-medium text-sm">{o.product.title}</p>
+                  <p className="font-medium text-sm">{o.title}</p>
                   <p className="text-xs text-mute">
-                    {o.user?.displayName ?? "POS"} &middot; {new Date(o.createdAt).toLocaleDateString("de-DE")}
+                    {o.buyerName ?? "POS"} &middot; {new Date(o.createdAt).toLocaleDateString("de-DE")}
                     {o.giftCardDeduction ? ` · Gutschein ${formatEuro(o.giftCardDeduction)}` : ""}
                   </p>
                 </div>

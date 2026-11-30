@@ -1,8 +1,6 @@
 import { demoProducts, demoPosProducts } from "@/lib/demo-data";
 import { DemoAdminProductList } from "@/components/demo/demo-admin-product-list";
 
-export const dynamic = "force-dynamic";
-
 export default function DemoAdminProductsPage() {
   const products = [...demoProducts, ...demoPosProducts];
 

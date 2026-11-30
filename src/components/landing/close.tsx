@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignInLink } from "@/components/sign-in-link";
 import { ArrowRight, ArrowUpRight, Monitor, ShoppingBag, Store } from "lucide-react";
 import { LandingCta } from "@/components/landing/landing-cta";
 
@@ -77,7 +78,7 @@ function FooterColumns() {
               <Link href="/demos">Alle Demos</Link>
             </li>
             <li>
-              <Link href="/handler/sign-in">Anmelden</Link>
+              <SignInLink>Anmelden</SignInLink>
             </li>
             <li>
               <Link href="/#funktionen">Funktionen</Link>

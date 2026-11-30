@@ -1,0 +1,33 @@
+[Unit]
+Description=Fyndo API (Go)
+Documentation=https://github.com/SupiDupiToll/fyndo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fyndo
+Group=fyndo
+WorkingDirectory=/srv/fyndo
+EnvironmentFile=/srv/fyndo/api.env
+ExecStart=/srv/fyndo/fyndo-api
+Restart=always
+RestartSec=2s
+TimeoutStopSec=20s
+
+# Haertung: das Binary braucht nur Netzwerk und sein EnvironmentFile.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

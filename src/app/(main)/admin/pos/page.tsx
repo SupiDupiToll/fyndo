@@ -1,13 +1,34 @@
-import { requireSellerOrSuperAdmin } from "@/lib/auth";
+"use client";
+
+import { useEffect, useState } from "react";
 import { PosAdminDashboard } from "@/components/pos/pos-admin-dashboard";
-import { getVendorName } from "@/lib/vendor";
 
-export const dynamic = "force-dynamic";
+type Me = {
+  sellerName: string | null;
+  displayName: string;
+};
 
-export default async function AdminPosPage() {
-  const user = await requireSellerOrSuperAdmin();
+export default function AdminPosPage() {
+  const [vendorName, setVendorName] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
-  return (
-    <PosAdminDashboard vendorName={getVendorName({ sellerName: user.sellerName, displayName: user.displayName })} />
-  );
+  useEffect(() => {
+    fetch("/api/user/me", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error("Nicht eingeloggt");
+        }
+        const me = (await response.json()) as Me;
+        setVendorName(me.sellerName?.trim() || me.displayName);
+      })
+      .catch(() => setError("Kein Zugriff."));
+  }, []);
+
+  if (error) {
+    return <p className="py-16 text-center text-mute">{error}</p>;
+  }
+  if (!vendorName) {
+    return <p className="py-16 text-center text-mute">Lade…</p>;
+  }
+  return <PosAdminDashboard vendorName={vendorName} />;
 }

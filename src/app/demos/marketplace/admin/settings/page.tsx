@@ -1,5 +1,3 @@
-export const dynamic = "force-dynamic";
-
 export default function DemoAdminSettingsPage() {
   return (
     <div className="max-w-2xl">

@@ -1,6 +1,7 @@
 "use client";
 
 import { HexclaveClientApp, HexclaveProvider, HexclaveTheme } from "@hexclave/next";
+import { ApiAuth } from "@/components/api-auth";
 
 type HexclaveProvidersProps = {
   children: React.ReactNode;
@@ -18,12 +19,14 @@ function createClientApp(
   publishableClientKey?: string,
 ) {
   return new HexclaveClientApp({
-    tokenStore: "nextjs-cookie",
+    // Statische App ohne Server: Tokens liegen im Browser-Cookie, die
+    // Auth-Seiten kommen von Hexclave (hosted). Es gibt keine /handler-Route.
+    tokenStore: "cookie",
     urls: {
-      signIn: "/handler/sign-in",
-      signUp: "/handler/sign-up",
+      default: { type: "hosted" },
       afterSignIn: "/",
       afterSignUp: "/",
+      afterSignOut: "/",
       home: "/",
     },
     projectId,
@@ -55,7 +58,10 @@ export function HexclaveProviders({
 
   return (
     <HexclaveProvider app={app}>
-      <HexclaveTheme>{children}</HexclaveTheme>
+      <HexclaveTheme>
+        <ApiAuth />
+        {children}
+      </HexclaveTheme>
     </HexclaveProvider>
   );
 }

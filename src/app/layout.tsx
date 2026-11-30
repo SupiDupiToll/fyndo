@@ -3,8 +3,6 @@ import { HexclaveProviders } from "@/components/hexclave-providers";
 import { getHexclaveRuntimeConfig } from "@/hexclave/config";
 import "./globals.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Fyndo – Dein smarter Einkaufsmarkt",
   description: "Marketplace – finde alles, was du suchst",

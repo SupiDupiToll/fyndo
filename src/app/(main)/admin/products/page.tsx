@@ -1,19 +1,49 @@
-import { requireSellerOrSuperAdmin } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+"use client";
+
 import Link from "next/link";
 import { ProductListAdmin } from "@/components/pos/admin-product-list";
+import { useApi } from "@/lib/use-api";
 
-export const dynamic = "force-dynamic";
+type AdminProduct = {
+  id: string;
+  title: string;
+  price: number;
+  imageUrl: string | null;
+  isActive: boolean;
+  posVisible: boolean;
+  posOnly: boolean;
+  isContainer: boolean;
+  isTopping: boolean;
+  ordersCount: number;
+  sellerLabel: string;
+};
 
-export default async function AdminProductsPage() {
-  const user = await requireSellerOrSuperAdmin();
-  const isSuperAdmin = user.role === "SUPER_ADMIN";
+type Me = {
+  id: string;
+  role: string;
+  sellerName: string | null;
+  email: string;
+  displayName: string;
+};
 
-  const products = await prisma.product.findMany({
-    where: isSuperAdmin ? {} : { sellerId: user.id },
-    include: { seller: { select: { sellerName: true, displayName: true } }, _count: { select: { orders: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+export default function AdminProductsPage() {
+  const { data: products, error, loading } = useApi<AdminProduct[]>("/api/admin/products");
+  const { data: user } = useApi<Me>("/api/user/me");
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-accent" />
+      </div>
+    );
+  }
+
+  if (error || !products) {
+    return <p className="text-red-600">{error ?? "Produkte konnten nicht geladen werden."}</p>;
+  }
+
+  const isSuperAdmin = user?.role === "SUPER_ADMIN";
+  const vendorName = user?.sellerName?.trim() || user?.displayName || "";
 
   return (
     <div className="space-y-6">
@@ -22,8 +52,8 @@ export default async function AdminProductsPage() {
           <h1 className="text-3xl font-bold tracking-tight">Produkte</h1>
           <p className="text-sm text-mute mt-1">
             Mit dem POS-Schalter legst du fest, welche Produkte im Kiosk auf{" "}
-            <a href={`/pos/${encodeURIComponent(user.sellerName ?? user.displayName)}`} target="_blank" className="text-accent hover:underline">
-              /pos/{user.sellerName ?? user.displayName}
+            <a href={`/pos?vendor=${encodeURIComponent(vendorName)}`} target="_blank" className="text-accent hover:underline">
+              /pos?vendor={vendorName}
             </a>{" "}
             angezeigt werden.
           </p>
@@ -48,8 +78,8 @@ export default async function AdminProductsPage() {
             posOnly: p.posOnly,
             isContainer: p.isContainer,
             isTopping: p.isTopping,
-            ordersCount: p._count.orders,
-            sellerLabel: p.seller.sellerName ?? p.seller.displayName,
+            ordersCount: p.ordersCount,
+            sellerLabel: p.sellerLabel,
           }))}
         />
       )}

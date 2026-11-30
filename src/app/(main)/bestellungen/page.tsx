@@ -1,9 +1,35 @@
-import { getCurrentUser } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+"use client";
+
+import { useEffect, useState } from "react";
+import { useHexclaveApp } from "@hexclave/next";
 import { formatEuro } from "@/lib/format";
 import { ThirdPartyOrderPayButton } from "@/components/third-party-order-pay-button";
 
-export const dynamic = "force-dynamic";
+type OrderSummary = {
+  id: string;
+  title: string;
+  variantName: string | null;
+  amountCents: number;
+  status: string;
+};
+
+type ThirdPartyOrder = {
+  id: string;
+  shopName: string;
+  shopHost: string;
+  productUrl: string;
+  customerNote: string | null;
+  adminNote: string | null;
+  amountCents: number | null;
+  giftCardDeduction: number | null;
+  status: string;
+  createdAt: string;
+};
+
+type OrdersResponse = {
+  orders: OrderSummary[];
+  thirdParty: ThirdPartyOrder[];
+};
 
 const orderStatusLabels: Record<string, string> = {
   PENDING: "Ausstehend",
@@ -27,30 +53,83 @@ const thirdPartyStatusLabels: Record<string, string> = {
   CANCELLED: "Storniert",
 };
 
-export default async function BestellungenPage() {
-  const user = await getCurrentUser();
+export default function BestellungenPage() {
+  const app = useHexclaveApp();
+  const [data, setData] = useState<OrdersResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [unauthorized, setUnauthorized] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  if (!user) {
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    fetch("/api/orders", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = (await response.json().catch(() => null)) as
+          | (OrdersResponse & { error?: string })
+          | null;
+        if (cancelled) return;
+        if (response.status === 401) {
+          setUnauthorized(true);
+          return;
+        }
+        if (!response.ok || !payload) {
+          setError(payload?.error ?? "Bestellungen konnten nicht geladen werden.");
+          return;
+        }
+        setData(payload);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Verbindung fehlgeschlagen.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (unauthorized) {
     return (
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Bestellungen</h1>
         <p className="mt-4 text-mute">
-          <a href="/handler/sign-in" className="text-accent hover:underline">Einloggen</a>, um deine Bestellungen zu sehen.
+          <button
+            type="button"
+            onClick={() => app.redirectToSignIn()}
+            className="text-accent hover:underline"
+          >
+            Einloggen
+          </button>
+          , um deine Bestellungen zu sehen.
         </p>
       </div>
     );
   }
 
-  const orders = await prisma.order.findMany({
-    where: { userId: user.id },
-    include: { product: { include: { seller: { select: { sellerName: true } } } } },
-    orderBy: { createdAt: "desc" },
-  });
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-300 border-t-accent" />
+      </div>
+    );
+  }
 
-  const thirdPartyOrders = await prisma.thirdPartyOrder.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
-  });
+  if (error || !data) {
+    return (
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Bestellungen</h1>
+        <p className="mt-4 text-mute">{error ?? "Bestellungen konnten nicht geladen werden."}</p>
+      </div>
+    );
+  }
+
+  const orders = data.orders;
+  const thirdPartyOrders = data.thirdParty;
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 sm:space-y-10">
@@ -67,30 +146,19 @@ export default async function BestellungenPage() {
           <div className="space-y-3">
             {orders.map((order) => (
               <div key={order.id} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 rounded-2xl border border-line bg-white p-4">
-                <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                  <div className="h-12 w-12 sm:h-16 sm:w-16 flex-shrink-0 overflow-hidden rounded-xl bg-tile">
-                    {order.product.imageUrl ? (
-                      <img src={order.product.imageUrl} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-mute">Bild</div>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-medium truncate">
-                      {order.product.title}
-                      {order.variantName ? ` (${order.variantName})` : ""}
-                    </p>
-                    <p className="text-sm text-mute">
-                      {formatEuro(order.amountCents)}
-                      {order.voucherFaceValueCents ? ` (Gutscheinwert: ${formatEuro(order.voucherFaceValueCents)})` : ""}
-                    </p>
-                  </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">
+                    {order.title}
+                    {order.variantName ? ` (${order.variantName})` : ""}
+                  </p>
+                  <p className="text-sm text-mute">
+                    {formatEuro(order.amountCents)}
+                  </p>
                 </div>
                 <div className="flex items-center gap-3 sm:flex-col sm:text-right ml-0 sm:ml-auto">
                   <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${orderStatusColors[order.status] ?? "text-mute bg-tile"}`}>
                     {orderStatusLabels[order.status] ?? order.status}
                   </span>
-                  <span className="text-mute text-xs">{new Date(order.createdAt).toLocaleDateString("de-DE")}</span>
                 </div>
               </div>
             ))}

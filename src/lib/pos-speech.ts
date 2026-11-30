@@ -1,8 +1,9 @@
 "use client";
 
 import type { AnnouncementKey } from "@/lib/pos-announcement-keys";
+import { apiUrl } from "@/lib/api-base";
 
-const AUDIO_BASE = "/api/pos/audio";
+const AUDIO_BASE = apiUrl("/api/pos/audio");
 
 export type SpeechLang = "de" | "zh";
 

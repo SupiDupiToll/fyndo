@@ -26,7 +26,7 @@ const TABS = [
     alt: "Bestellübersicht mit Gutscheincode und Varianten",
     caption: "Checkout mit RBank und Gutschein",
     text: "Ein Ablauf für Produkt, Gutscheincode und Zahlung. RBank, QR oder bar.",
-    href: "/demos/marketplace/checkout/p-airpods",
+    href: "/demos/marketplace/checkout?id=p-airpods",
     link: "Checkout ansehen",
     authHref: "/products",
     authLink: "Zum Marktplatz",

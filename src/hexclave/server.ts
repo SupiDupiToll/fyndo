@@ -18,10 +18,10 @@ export function hexclaveServerApp(): HexclaveServerApp<true> {
     const clientApp = new HexclaveClientApp({
       tokenStore: "nextjs-cookie",
       urls: {
-        signIn: "/handler/sign-in",
-        signUp: "/handler/sign-up",
+        default: { type: "hosted" },
         afterSignIn: "/",
         afterSignUp: "/",
+        afterSignOut: "/",
         home: "/",
       },
       projectId,

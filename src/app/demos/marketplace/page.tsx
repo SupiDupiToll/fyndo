@@ -1,8 +1,6 @@
 import { getDemoProducts } from "@/lib/demo-data";
 import { DemoProductCard } from "@/components/demo/demo-product-card";
 
-export const dynamic = "force-dynamic";
-
 export default function DemoMarketplaceHomePage() {
   const products = getDemoProducts();
 

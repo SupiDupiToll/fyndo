@@ -6,7 +6,7 @@ export function DemoProductCard({ product }: { product: DemoProduct }) {
   const variants = Array.isArray(product.variants) ? product.variants : [];
   return (
     <div className="group border border-line rounded-2xl p-4 hover:shadow-lg transition-all bg-white flex flex-col">
-      <Link href={`/demos/marketplace/products/${product.id}`} className="block">
+      <Link href={`/demos/marketplace/products?id=${encodeURIComponent(product.id)}`} className="block">
         <div className="aspect-square rounded-xl overflow-hidden bg-surf mb-4">
           {product.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -35,14 +35,14 @@ export function DemoProductCard({ product }: { product: DemoProduct }) {
         </div>
       )}
       <Link
-        href={`/demos/marketplace/vendor/${encodeURIComponent(product.seller.sellerName ?? product.seller.displayName ?? "")}`}
+        href={`/demos/marketplace/vendor?name=${encodeURIComponent(product.seller.sellerName ?? product.seller.displayName ?? "")}`}
         className="text-xs text-mute hover:text-accent mt-1 block transition-colors"
       >
         {product.seller.sellerName ?? product.seller.displayName}
       </Link>
       <div className="mt-4">
         <Link
-          href={`/demos/marketplace/checkout/${product.id}`}
+          href={`/demos/marketplace/checkout?id=${encodeURIComponent(product.id)}`}
           className="block w-full text-center bg-accent text-white py-3 rounded-xl font-bold hover:bg-accent-hover transition-colors"
         >
           Jetzt kaufen

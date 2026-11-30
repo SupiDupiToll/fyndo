@@ -25,7 +25,7 @@ export function DemoVariantPicker({
   );
 
   const price = selected ? selected.priceCents : basePriceCents;
-  const href = `/demos/marketplace/checkout/${productId}`;
+  const href = `/demos/marketplace/checkout?id=${encodeURIComponent(productId)}`;
 
   return (
     <div className="mt-6 sm:mt-8">

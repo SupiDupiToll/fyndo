@@ -346,7 +346,7 @@ export function PosAdminDashboard({ vendorName }: { vendorName: string }) {
         </div>
         <div className="flex flex-wrap gap-2 items-center">
           <a
-            href={`/pos/${encodeURIComponent(vendorName)}/board`}
+            href={`/pos/board?vendor=${encodeURIComponent(vendorName)}`}
             className="flex items-center gap-2 rounded-xl bg-ink text-white px-4 py-2 text-sm font-bold hover:bg-ink/90 transition-colors"
             title="Bestellübersicht (Board) als Vollbild öffnen"
           >

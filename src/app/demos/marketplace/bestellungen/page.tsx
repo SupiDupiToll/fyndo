@@ -1,8 +1,6 @@
 import { formatEuro } from "@/lib/format";
 import { demoOrders, demoThirdPartyOrders } from "@/lib/demo-data";
 
-export const dynamic = "force-dynamic";
-
 const orderStatusLabels: Record<string, string> = {
   PENDING: "Ausstehend",
   PAID: "Bezahlt",

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Menu, X } from "lucide-react";
-import { useUser } from "@hexclave/next";
+import { useHexclaveApp, useUser } from "@hexclave/next";
 import { LandingCta } from "@/components/landing/landing-cta";
 
 const LINKS = [
@@ -15,6 +15,7 @@ const LINKS = [
 
 export function LandingNav() {
   const user = useUser();
+  const app = useHexclaveApp();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -58,9 +59,9 @@ export function LandingNav() {
                 Abmelden
               </button>
             ) : (
-              <Link href="/handler/sign-in" className="f-nav__signin">
+              <button type="button" onClick={() => void app.redirectToSignIn()} className="f-nav__signin">
                 Anmelden
-              </Link>
+              </button>
             )}
             <LandingCta
               guestHref="/demos"
@@ -110,9 +111,9 @@ export function LandingNav() {
                 Abmelden
               </button>
             ) : (
-              <Link href="/handler/sign-in" className="f-btn f-btn--secondary" onClick={() => setOpen(false)}>
+              <button type="button" className="f-btn f-btn--secondary" onClick={() => { setOpen(false); void app.redirectToSignIn(); }}>
                 Anmelden
-              </Link>
+              </button>
             )}
             <LandingCta
               guestHref="/demos"

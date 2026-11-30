@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useHexclaveApp } from "@hexclave/next";
 import Link from "next/link";
 import { formatEuro } from "@/lib/format";
 import type { ProductVariant } from "@/lib/product-variants";
@@ -20,6 +21,7 @@ export function ProductVariantPicker({
   loggedIn,
   initialVariantId,
 }: ProductVariantPickerProps) {
+  const app = useHexclaveApp();
   const hasVariants = variants.length > 0;
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     if (hasVariants) {
@@ -82,12 +84,13 @@ export function ProductVariantPicker({
           Jetzt kaufen
         </Link>
       ) : (
-        <a
-          href="/handler/sign-in"
+        <button
+          type="button"
+          onClick={() => void app.redirectToSignIn()}
           className="mt-6 inline-flex w-full sm:w-auto items-center justify-center bg-accent px-10 py-4 rounded-xl font-bold text-lg text-white hover:bg-accent-hover transition-all"
         >
           Einloggen und kaufen
-        </a>
+        </button>
       )}
     </div>
   );

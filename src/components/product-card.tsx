@@ -11,7 +11,7 @@ interface Product {
 export function ProductCard({ product }: { product: Product }) {
   return (
     <Link
-      href={`/products/${product.id}`}
+      href={`/products?id=${encodeURIComponent(product.id)}`}
       className="group block overflow-hidden rounded-xl border border-primary/10 bg-white transition-shadow hover:shadow-lg hover:shadow-primary/5"
     >
       <div className="aspect-[4/3] overflow-hidden bg-gray-100">
