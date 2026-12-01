@@ -138,7 +138,13 @@ func (s *Store) FindUserByEmail(ctx context.Context, email string) (User, error)
 // SellerEntry ist ein Verkaeufer inkl. Produktanzahl (Admin-Uebersicht).
 type SellerEntry struct {
 	User
-	ProductCount int `json:"-" db:"product_count"`
+	ProductCount int           `json:"-" db:"product_count"`
+	Count        CountProducts `json:"_count" db:"-"`
+}
+
+// CountProducts bildet die Prisma-Relation `_count.products` ab.
+type CountProducts struct {
+	Products int `json:"products"`
 }
 
 func (s *Store) ListSellers(ctx context.Context) ([]SellerEntry, error) {
@@ -154,7 +160,14 @@ func (s *Store) ListSellers(ctx context.Context) ([]SellerEntry, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	return pgx.CollectRows(rows, pgx.RowToStructByNameLax[SellerEntry])
+	sellers, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[SellerEntry])
+	if err != nil {
+		return nil, err
+	}
+	for index := range sellers {
+		sellers[index].Count = CountProducts{Products: sellers[index].ProductCount}
+	}
+	return sellers, nil
 }
 
 // CreateSeller legt einen Nutzer an (Rolle SELLER).

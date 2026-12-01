@@ -26,7 +26,48 @@ func (s *Server) handleListThirdPartyOrders(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusInternalServerError, "Bestellungen konnten nicht geladen werden.")
 		return
 	}
+
+	// Versandgutschein-Codes aus den Kundennotizen aufloesen, damit der Admin
+	// statt "VERSAND-ABC123XY" ein lesbares Label (Shop + Vorteil) sieht.
+	codes := make([]string, 0, len(orders))
+	seen := make(map[string]bool, len(orders))
+	for _, order := range orders {
+		code := voucherCodeFromNote(stringOr(order.CustomerNote, ""))
+		if code != "" && !seen[code] {
+			seen[code] = true
+			codes = append(codes, code)
+		}
+	}
+	if len(codes) > 0 {
+		refs, err := s.store.ListActivationsByCodes(r.Context(), codes)
+		if err != nil {
+			slog.Warn("versandgutscheine zu bestellungen laden", "err", err)
+		} else {
+			for index := range orders {
+				code := voucherCodeFromNote(stringOr(orders[index].CustomerNote, ""))
+				if ref, ok := refs[code]; ok {
+					orders[index].ShippingVoucher = shippingVoucherRef(ref)
+				}
+			}
+		}
+	}
+
 	writeJSON(w, http.StatusOK, orders)
+}
+
+func shippingVoucherRef(ref store.ActivationWithVoucher) *model.ShippingVoucherRef {
+	return &model.ShippingVoucherRef{
+		ActivationID:  ref.ID,
+		Code:          ref.Code,
+		Status:        ref.Status,
+		VoucherID:     ref.VoucherID,
+		Title:         ref.VoucherTitle,
+		ShopName:      ref.ShopName,
+		Benefit:       ref.Benefit,
+		DiscountCents: ref.DiscountCents,
+		ActivatedAt:   ref.ActivatedAt,
+		UsedAt:        ref.UsedAt,
+	}
 }
 
 func (s *Server) handleCreateThirdPartyOrder(w http.ResponseWriter, r *http.Request) {
@@ -36,8 +77,9 @@ func (s *Server) handleCreateThirdPartyOrder(w http.ResponseWriter, r *http.Requ
 	}
 
 	var body struct {
-		ProductURL   string `json:"productUrl"`
-		CustomerNote string `json:"customerNote"`
+		ProductURL          string `json:"productUrl"`
+		CustomerNote        string `json:"customerNote"`
+		ShippingVoucherCode string `json:"shippingVoucherCode"`
 	}
 	if err := readJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "Ungueltige Eingabedaten.")
@@ -57,13 +99,42 @@ func (s *Server) handleCreateThirdPartyOrder(w http.ResponseWriter, r *http.Requ
 	shopHost := parsed.Hostname()
 	shopName := strings.TrimPrefix(shopHost, "www.")
 	favicon := parsed.Scheme + "://" + parsed.Host + "/favicon.ico"
+
+	noteText := strings.TrimSpace(body.CustomerNote)
+	voucherCode := normalizeVoucherCode(body.ShippingVoucherCode)
+	noteCode := voucherCodeFromNote(noteText)
+	if voucherCode == "" {
+		voucherCode = noteCode
+	} else if noteCode != voucherCode {
+		// Der Code muss in der Notiz stehen, damit Stornierungen ihn spaeter
+		// wieder zuordnen koennen. Weicht er ab, wird der Notiz-Eintrag ersetzt.
+		if noteCode == "" {
+			if noteText == "" {
+				noteText = "Versandgutschein: " + voucherCode
+			} else {
+				noteText += " | Versandgutschein: " + voucherCode
+			}
+		} else {
+			noteText = voucherCodeInNote.ReplaceAllString(noteText, "Versandgutschein: "+voucherCode)
+		}
+	}
 	var note *string
-	if trimmed := strings.TrimSpace(body.CustomerNote); trimmed != "" {
-		note = &trimmed
+	if noteText != "" {
+		note = &noteText
 	}
 
-	order, err := s.store.CreateThirdPartyOrder(r.Context(), user.ID, strings.TrimSpace(body.ProductURL),
-		shopName, shopHost, &favicon, note)
+	var order model.ThirdPartyOrder
+	if voucherCode != "" {
+		order, err = s.store.CreateThirdPartyOrderWithVoucher(r.Context(), user.ID, strings.TrimSpace(body.ProductURL),
+			shopName, shopHost, &favicon, note, voucherCode)
+		if errors.Is(err, store.ErrVoucherUnavailable) {
+			writeError(w, http.StatusBadRequest, "Der Versandgutschein-Code ist ungültig, bereits eingelöst oder abgelaufen.")
+			return
+		}
+	} else {
+		order, err = s.store.CreateThirdPartyOrder(r.Context(), user.ID, strings.TrimSpace(body.ProductURL),
+			shopName, shopHost, &favicon, note)
+	}
 	if err != nil {
 		slog.Error("drittshop-bestellung anlegen", "err", err)
 		writeError(w, http.StatusInternalServerError, "Bestellung konnte nicht erstellt werden.")
@@ -129,6 +200,18 @@ func (s *Server) handlePatchThirdPartyOrder(w http.ResponseWriter, r *http.Reque
 		slog.Error("drittshop-bestellung aktualisieren", "err", err)
 		writeError(w, http.StatusInternalServerError, "Bestellung konnte nicht gespeichert werden.")
 		return
+	}
+
+	// Bei einer Stornierung das durch den Code belegte Shop-Limit zurueckgeben.
+	if status, ok := patch["status"].(string); ok && status == "CANCELLED" && order.Status != "CANCELLED" {
+		if code := voucherCodeFromNote(stringOr(order.CustomerNote, "")); code != "" {
+			released, releaseErr := s.store.CancelActivationByCode(r.Context(), code, order.UserID)
+			if releaseErr != nil {
+				slog.Warn("versandgutschein freigeben", "err", releaseErr, "code", code)
+			} else if released {
+				slog.Info("versandgutschein freigegeben", "code", code, "order", order.ID)
+			}
+		}
 	}
 
 	if status, ok := patch["status"].(string); ok {
@@ -354,6 +437,17 @@ func priceLabel(amountCents *int) string {
 	return format.Euro(*amountCents)
 }
 
-var _ = errors.Is
-var _ = store.ErrNotFound
-var _ = regexp.MustCompile
+var voucherCodeInNote = regexp.MustCompile(`(?i)versandgutschein:\s*([a-z0-9-]+)`)
+
+// voucherCodeFromNote liest den Versandgutschein-Code aus der Kundennotiz.
+func voucherCodeFromNote(note string) string {
+	match := voucherCodeInNote.FindStringSubmatch(note)
+	if len(match) < 2 {
+		return ""
+	}
+	return normalizeVoucherCode(match[1])
+}
+
+func normalizeVoucherCode(code string) string {
+	return strings.ToUpper(strings.TrimSpace(code))
+}

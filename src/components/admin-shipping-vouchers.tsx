@@ -13,6 +13,7 @@ type Activation = {
   code: string;
   status: "ACTIVE" | "USED" | "CANCELLED";
   activatedAt: string;
+  usedAt?: string | null;
   user: { displayName: string; email: string };
 };
 
@@ -31,9 +32,20 @@ type AdminVoucher = {
   validUntil: string | null;
   isActive: boolean;
   createdAt: string;
-  _count: { activations: number };
-  activations: Activation[];
+  _count?: { activations: number };
+  activations?: Activation[];
 };
+
+function activationCount(voucher: AdminVoucher): number {
+  if (voucher.activations) {
+    return voucher.activations.filter((activation) => activation.status !== "CANCELLED").length;
+  }
+  return voucher._count?.activations ?? 0;
+}
+
+function activationTotal(voucher: AdminVoucher): number {
+  return voucher.activations?.length ?? voucher._count?.activations ?? 0;
+}
 
 type MerchantResult = {
   merchantId: number;
@@ -533,7 +545,7 @@ export function AdminShippingVouchers() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-bold text-ink mb-2">Nutzung pro Person</label>
+                <label className="block text-sm font-bold text-ink mb-2">Codes pro Person</label>
                 <input
                   type="number"
                   min={0}
@@ -541,7 +553,7 @@ export function AdminShippingVouchers() {
                   onChange={(event) => updateDraft("perUserLimit", event.target.value)}
                   className="w-full rounded-xl border border-line px-4 py-3 text-sm outline-none focus:border-accent"
                 />
-                <p className="mt-1 text-xs text-mute">0 = unbegrenzt, 1 = einmalig</p>
+                <p className="mt-1 text-xs text-mute">0 = unbegrenzt, 1 = ein aktiver Code gleichzeitig</p>
               </div>
               <div>
                 <label className="block text-sm font-bold text-ink mb-2">Max. gesamt</label>
@@ -649,8 +661,8 @@ export function AdminShippingVouchers() {
                       <span className="text-mute font-normal"> · {voucherUsageLabel(voucher.perUserLimit)}</span>
                     </p>
                     <p className="mt-1 text-xs text-mute">
-                      {voucher._count.activations}
-                      {voucher.maxUses !== null ? ` / ${voucher.maxUses}` : ""} aktiviert
+                      {activationCount(voucher)}
+                      {voucher.maxUses !== null ? ` / ${voucher.maxUses}` : ""} belegt
                       {voucher.validUntil
                         ? ` · gültig bis ${new Date(voucher.validUntil).toLocaleDateString("de-DE")}`
                         : ""}
@@ -676,24 +688,36 @@ export function AdminShippingVouchers() {
                 </div>
               </div>
 
-              {voucher.activations.length > 0 ? (
+              {activationTotal(voucher) > 0 ? (
                 <details className="mt-4 border-t border-line pt-3">
                   <summary className="cursor-pointer text-sm font-bold text-mute">
-                    {voucher.activations.length} Aktivierung
-                    {voucher.activations.length === 1 ? "" : "en"} anzeigen
+                    {activationTotal(voucher)} Aktivierung
+                    {activationTotal(voucher) === 1 ? "" : "en"} anzeigen
                   </summary>
                   <div className="mt-3 space-y-2">
-                    {voucher.activations.map((activation) => (
+                    {(voucher.activations ?? []).map((activation) => (
                       <div
                         key={activation.id}
                         className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surf px-3 py-2 text-xs"
                       >
+                        <span className="min-w-0">
+                          <span className="block font-semibold text-ink">
+                            {voucher.title || voucher.shopName}
+                          </span>
+                          <span className="block text-[11px] text-mute">
+                            {voucher.shopName} ·{" "}
+                            {voucherBenefitLabel(voucher.benefit, voucher.discountCents)}
+                          </span>
+                        </span>
                         <code className="font-mono font-bold text-ink">{activation.code}</code>
                         <span className="text-mute">
                           {activation.user.displayName} ({activation.user.email})
                         </span>
                         <span className="text-mute">
                           {new Date(activation.activatedAt).toLocaleDateString("de-DE")}
+                          {activation.usedAt
+                            ? ` · eingelöst ${new Date(activation.usedAt).toLocaleDateString("de-DE")}`
+                            : ""}
                         </span>
                         <span className="rounded-full bg-white px-2 py-0.5 font-bold">
                           {ACTIVATION_STATUS_LABELS[activation.status]}

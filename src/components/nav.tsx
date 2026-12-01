@@ -3,20 +3,14 @@
 import { useUser, useHexclaveApp } from "@hexclave/next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { invalidateMe, useMe } from "@/lib/me";
 
 export function Nav() {
   const user = useUser();
   const app = useHexclaveApp();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { data: me } = useMe();
+  const isAdmin = me?.role === "SUPER_ADMIN" || me?.role === "SELLER";
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!user) { setIsAdmin(false); return; }
-    fetch("/api/user/me")
-      .then((r) => r.json())
-      .then((data) => setIsAdmin(data.role === "SUPER_ADMIN" || data.role === "SELLER"))
-      .catch(() => setIsAdmin(false));
-  }, [user]);
 
   useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [open]);
 
@@ -37,7 +31,7 @@ export function Nav() {
           <Link href="/bestellungen" className="hover:text-accent transition-colors">Bestellungen</Link>
           {isAdmin && <Link href="/admin" className="text-accent hover:text-blue-700 transition-colors">Admin</Link>}
           {user ? (
-            <button onClick={() => user.signOut()} className="text-mute hover:text-accent font-medium">Abmelden</button>
+            <button onClick={() => { invalidateMe(); void user.signOut(); }} className="text-mute hover:text-accent font-medium">Abmelden</button>
           ) : (
             <button onClick={() => app.redirectToSignIn()} className="text-accent hover:text-blue-700">Einloggen</button>
           )}

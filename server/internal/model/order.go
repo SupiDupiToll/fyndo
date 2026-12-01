@@ -76,6 +76,25 @@ type ThirdPartyOrder struct {
 	UpdatedAt          Timestamp     `json:"updatedAt" db:"updated_at"`
 
 	User *ThirdPartyUser `json:"user,omitempty"`
+
+	// ShippingVoucher ist gesetzt, wenn in der Bestellung ein Versandgutschein
+	// angegeben wurde. Der Code steht zusaetzlich in CustomerNote.
+	ShippingVoucher *ShippingVoucherRef `json:"shippingVoucher,omitempty"`
+}
+
+// ShippingVoucherRef beschreibt den zu einer Bestellung gehoerenden
+// Versandgutschein-Code inkl. lesbarem Label fuer den Admin.
+type ShippingVoucherRef struct {
+	ActivationID  string        `json:"activationId"`
+	Code          string        `json:"code"`
+	Status        string        `json:"status"`
+	VoucherID     string        `json:"voucherId"`
+	Title         string        `json:"title"`
+	ShopName      string        `json:"shopName"`
+	Benefit       string        `json:"benefit"`
+	DiscountCents *int          `json:"discountCents"`
+	ActivatedAt   Timestamp     `json:"activatedAt"`
+	UsedAt        NullTimestamp `json:"usedAt"`
 }
 
 type ThirdPartyUser struct {

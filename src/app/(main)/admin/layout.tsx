@@ -1,18 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useApi } from "@/lib/use-api";
-
-type Me = {
-  id: string;
-  role: string;
-  sellerName: string | null;
-  email: string;
-  displayName: string;
-};
+import { useMe } from "@/lib/me";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { data: user, loading } = useApi<Me>("/api/user/me");
+  const { data: user, loading } = useMe();
 
   if (loading) {
     return (

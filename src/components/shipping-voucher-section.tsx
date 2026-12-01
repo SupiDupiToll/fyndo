@@ -41,7 +41,13 @@ function shopHref(domain: string | null): string | null {
   return /^https?:\/\//i.test(domain) ? domain : `https://${domain}`;
 }
 
-export function ShippingVoucherSection({ onUseCode }: { onUseCode?: (code: string) => void }) {
+export function ShippingVoucherSection({
+  onUseCode,
+  refreshKey = 0,
+}: {
+  onUseCode?: (code: string) => void;
+  refreshKey?: number;
+}) {
   const user = useUser();
   const app = useHexclaveApp();
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
@@ -71,6 +77,12 @@ export function ShippingVoucherSection({ onUseCode }: { onUseCode?: (code: strin
   useEffect(() => {
     void load(true);
   }, [load]);
+
+  // Nach dem Absenden einer Bestellung neu laden: Der eben benutzte Code ist
+  // dann USED und der Aktivieren-Button erscheint wieder.
+  useEffect(() => {
+    if (refreshKey > 0) void load();
+  }, [refreshKey, load]);
 
   async function activate(voucher: Voucher) {
     if (!user) {
@@ -161,6 +173,8 @@ export function ShippingVoucherSection({ onUseCode }: { onUseCode?: (code: strin
           const remainingDays = voucher.validUntil ? daysUntil(voucher.validUntil) : null;
           const inactive = voucher.soldOut || voucher.userLimitReached;
           const activation = voucher.activation;
+          const activationActive = activation?.status === "ACTIVE";
+          const activationUsed = activation?.status === "USED";
 
           return (
             <article
@@ -223,7 +237,7 @@ export function ShippingVoucherSection({ onUseCode }: { onUseCode?: (code: strin
               </div>
 
               <div className="sv-card-side">
-                {activation ? (
+                {activationActive && activation ? (
                   <div className="sv-code">
                     <span className="sv-code-label">Dein Gutscheincode</span>
                     <code className="sv-code-value">{activation.code}</code>
@@ -249,6 +263,28 @@ export function ShippingVoucherSection({ onUseCode }: { onUseCode?: (code: strin
                         {activatingId === voucher.id ? "Wird aktiviert..." : "Weiteren Code aktivieren"}
                       </button>
                     ) : null}
+                  </div>
+                ) : activationUsed && activation ? (
+                  <div className="sv-code">
+                    <span className="sv-code-label">Code eingelöst</span>
+                    <code className="sv-code-value">{activation.code}</code>
+                    <p className="mt-1 text-xs text-mute">
+                      Dieser Code wurde bereits für eine Bestellung verwendet.
+                    </p>
+                    {voucher.canActivate ? (
+                      <button
+                        type="button"
+                        className="sv-activate mt-2"
+                        onClick={() => void activate(voucher)}
+                        disabled={activatingId === voucher.id}
+                      >
+                        {activatingId === voucher.id ? "Wird aktiviert..." : "Neuen Code aktivieren"}
+                      </button>
+                    ) : (
+                      <span className="sv-status mt-2 inline-flex">
+                        {voucher.soldOut ? "Vergriffen" : "Kein weiterer Code verfügbar"}
+                      </span>
+                    )}
                   </div>
                 ) : voucher.canActivate ? (
                   <button

@@ -19,11 +19,14 @@ function createClientApp(
   publishableClientKey?: string,
 ) {
   return new HexclaveClientApp({
-    // Statische App ohne Server: Tokens liegen im Browser-Cookie, die
-    // Auth-Seiten kommen von Hexclave (hosted). Es gibt keine /handler-Route.
+    // Statische App ohne Server: Tokens liegen im Browser-Cookie. Die
+    // Auth-Seiten werden als eigene statische Routen unter /handler/* von der
+    // Hexclave-Handler-Komponente gerendert. Das Projekt verlangt einen
+    // Publishable Client Key; die hosted-Seiten erhalten diesen Key nicht.
     tokenStore: "cookie",
     urls: {
-      default: { type: "hosted" },
+      default: { type: "handler-component" },
+      handler: "/handler",
       afterSignIn: "/",
       afterSignUp: "/",
       afterSignOut: "/",

@@ -13,7 +13,11 @@ export async function GET() {
       isActive: true,
       OR: [{ validUntil: null }, { validUntil: { gte: now } }],
     },
-    include: { _count: { select: { activations: true } } },
+    include: {
+      _count: {
+        select: { activations: { where: { status: { not: "CANCELLED" } } } },
+      },
+    },
     orderBy: { createdAt: "desc" },
   });
 
@@ -26,11 +30,18 @@ export async function GET() {
 
   const items = vouchers.map((voucher) => {
     const myVoucherActivations = myActivations.filter((a) => a.voucherId === voucher.id);
-    const usedForUser = myVoucherActivations.length;
+    // Nur aktive Codes zaehlen gegen das Nutzer-Limit. Eingeloeste (USED)
+    // erlauben wieder einen neuen Code; stornierte werden ignoriert.
+    const activeForUser = myVoucherActivations.filter((a) => a.status === "ACTIVE").length;
     const remainingUses =
       voucher.maxUses === null ? null : Math.max(0, voucher.maxUses - voucher._count.activations);
-    const userLimitReached = voucher.perUserLimit > 0 && usedForUser >= voucher.perUserLimit;
+    const userLimitReached = voucher.perUserLimit > 0 && activeForUser >= voucher.perUserLimit;
     const soldOut = remainingUses !== null && remainingUses <= 0;
+
+    const activation =
+      myVoucherActivations.find((a) => a.status === "ACTIVE") ??
+      myVoucherActivations.find((a) => a.status === "USED") ??
+      null;
 
     return {
       id: voucher.id,
@@ -49,9 +60,8 @@ export async function GET() {
       canActivate: !soldOut && !userLimitReached,
       soldOut,
       userLimitReached,
-      myActivationCount: usedForUser,
-      activation:
-        myVoucherActivations.find((a) => a.status === "ACTIVE") ?? myVoucherActivations[0] ?? null,
+      myActivationCount: activeForUser,
+      activation,
     };
   });
 

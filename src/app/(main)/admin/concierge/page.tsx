@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { AdminShippingVouchers } from "@/components/admin-shipping-vouchers";
+import {
+  voucherBenefitLabel,
+  type ShippingVoucherRef,
+} from "@/lib/shipping-voucher";
 
 type TPO = {
   id: string;
@@ -16,6 +20,30 @@ type TPO = {
   status: string;
   createdAt: string;
   user: { displayName: string; email: string };
+  shippingVoucher?: ShippingVoucherRef | null;
+};
+
+function noteWithoutVoucher(note: string | null): string | null {
+  if (!note) return null;
+  const cleaned = note
+    .replace(/versandgutschein:\s*[a-z0-9-]+/gi, "")
+    .split("|")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(" | ");
+  return cleaned || null;
+}
+
+function displayNote(order: TPO): string | null {
+  // Nur kuerzen, wenn der Gutschein aufgeloest werden konnte. Sonst bleibt der
+  // Code in der Notiz sichtbar (z. B. bei geloeschtem Gutschein).
+  return order.shippingVoucher ? noteWithoutVoucher(order.customerNote) : order.customerNote;
+}
+
+const activationStatusLabels: Record<string, string> = {
+  ACTIVE: "Aktiv",
+  USED: "Eingelöst",
+  CANCELLED: "Storniert",
 };
 
 const statusLabels: Record<string, string> = {
@@ -157,7 +185,26 @@ export default function AdminConciergePage() {
                   <a href={o.productUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">{o.productUrl.length > 60 ? o.productUrl.slice(0, 60) + "..." : o.productUrl}</a>
                 </p>
                 <p><span className="text-mute">Kunde:</span> {o.user.displayName} ({o.user.email})</p>
-                {o.customerNote && <p><span className="text-mute">Hinweis:</span> {o.customerNote}</p>}
+                {displayNote(o) && (
+                  <p><span className="text-mute">Hinweis:</span> {displayNote(o)}</p>
+                )}
+                {o.shippingVoucher ? (
+                  <div className="rounded-lg border border-accent/20 bg-accent/5 px-3 py-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-accent">
+                      Versandgutschein
+                    </p>
+                    <p className="font-semibold">{o.shippingVoucher.title}</p>
+                    <p className="text-xs text-mute">
+                      {o.shippingVoucher.shopName} ·{" "}
+                      {voucherBenefitLabel(
+                        o.shippingVoucher.benefit,
+                        o.shippingVoucher.discountCents,
+                      )}{" "}
+                      · <code className="font-mono">{o.shippingVoucher.code}</code> ·{" "}
+                      {activationStatusLabels[o.shippingVoucher.status] ?? o.shippingVoucher.status}
+                    </p>
+                  </div>
+                ) : null}
                 {o.amountCents && <p><span className="text-mute">Preis:</span> {(o.amountCents / 100).toFixed(2).replace(".", ",")}€</p>}
                 {o.adminNote && <p><span className="text-mute">Admin:</span> {o.adminNote}</p>}
                 <p className="text-xs text-mute">{new Date(o.createdAt).toLocaleDateString("de-DE")}</p>

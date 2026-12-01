@@ -40,8 +40,8 @@ export function ProductVariantPicker({
 
   const price = selected ? selected.priceCents : basePriceCents;
   const href = hasVariants
-    ? `/checkout/${productId}?variant=${encodeURIComponent(selectedId ?? "")}`
-    : `/checkout/${productId}`;
+    ? `/checkout?productId=${encodeURIComponent(productId)}&variant=${encodeURIComponent(selectedId ?? "")}`
+    : `/checkout?productId=${encodeURIComponent(productId)}`;
 
   return (
     <div className="mt-6 sm:mt-8">

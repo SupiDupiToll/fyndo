@@ -12,7 +12,9 @@ export async function GET() {
 
   const vouchers = await prisma.shippingVoucher.findMany({
     include: {
-      _count: { select: { activations: true } },
+      _count: {
+        select: { activations: { where: { status: { not: "CANCELLED" } } } },
+      },
       activations: {
         include: { user: { select: { displayName: true, email: true } } },
         orderBy: { activatedAt: "desc" },

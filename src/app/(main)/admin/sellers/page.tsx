@@ -88,7 +88,7 @@ export default function AdminSellersPage() {
                 <p className="text-sm text-mute">{s.email}</p>
               </div>
               <div className="text-right text-sm">
-                <span className="text-mute">{s._count.products} Produkte</span>
+                <span className="text-mute">{s._count?.products ?? 0} Produkte</span>
                 <span className={`ml-3 inline-block rounded-full px-3 py-0.5 text-xs font-bold ${s.role === "SUPER_ADMIN" ? "bg-accent/10 text-accent" : "bg-surf text-mute"}`}>
                   {s.role === "SUPER_ADMIN" ? "Admin" : "Verkäufer"}
                 </span>

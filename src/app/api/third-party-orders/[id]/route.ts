@@ -3,6 +3,7 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { hexclaveServerApp } from "@/hexclave/server";
 import { formatEuro } from "@/lib/format";
+import { extractVoucherCode } from "@/lib/shipping-voucher";
 
 async function sendStatusEmail(order: {
   id: string;
@@ -94,6 +95,21 @@ export async function PATCH(
     where: { id },
     data: updateData,
   });
+
+  // Bei einer Stornierung das durch den Code belegte Shop-Limit zurueckgeben.
+  if (body.status === "CANCELLED" && order.status !== "CANCELLED") {
+    const voucherCode = extractVoucherCode(order.customerNote);
+    if (voucherCode) {
+      await prisma.shippingVoucherActivation.updateMany({
+        where: {
+          code: voucherCode,
+          userId: order.userId,
+          status: { in: ["ACTIVE", "USED"] },
+        },
+        data: { status: "CANCELLED", usedAt: null },
+      });
+    }
+  }
 
   if (body.status) {
     sendStatusEmail({

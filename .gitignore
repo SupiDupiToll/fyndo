@@ -23,3 +23,5 @@ printer/.print-host
 
 # statischer VPS-Build (pnpm build:static)
 /out
+server/assets
+deploy/deploy-api.sh

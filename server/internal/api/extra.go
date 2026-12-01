@@ -97,7 +97,8 @@ func (s *Server) handleAdminProducts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := make([]adminProductJSON, 0, len(products))
-	for _, product := range products {
+	for _, record := range products {
+		product := record.ToProduct()
 		label := product.Seller.DisplayName
 		if product.Seller.SellerName != nil && *product.Seller.SellerName != "" {
 			label = *product.Seller.SellerName
@@ -112,7 +113,7 @@ func (s *Server) handleAdminProducts(w http.ResponseWriter, r *http.Request) {
 			PosOnly:     product.PosOnly,
 			IsContainer: product.IsContainer,
 			IsTopping:   product.IsTopping,
-			OrdersCount: product.OrdersCount,
+			OrdersCount: record.OrdersCount,
 			SellerLabel: label,
 		})
 	}

@@ -2,33 +2,56 @@
 
 import { useHexclaveApp } from "@hexclave/next";
 import { useEffect } from "react";
-import { apiUrl } from "@/lib/api-base";
+import { API_BASE, apiUrl } from "@/lib/api-base";
 
 type TokenProvider = {
   getAccessToken?: () => Promise<string | null>;
   getAuthorizationHeader?: () => Promise<string | null>;
 };
 
+// Kurzlebiger Token-Cache: verhindert, dass jeder /api-Request einen
+// Hexclave-Token-Refresh (und damit ggf. eine Session-/Render-Schleife) auslöst.
+const tokenCache = new WeakMap<object, { token: string | null; expiresAt: number }>();
+const TOKEN_CACHE_MS = 60_000;
+
 async function resolveToken(app: TokenProvider): Promise<string | null> {
+  const cached = tokenCache.get(app);
+  if (cached && cached.expiresAt > Date.now()) return cached.token;
+
+  let token: string | null = null;
   try {
     if (typeof app.getAccessToken === "function") {
-      const token = await app.getAccessToken();
-      if (token) return token;
+      token = await app.getAccessToken();
     }
-    if (typeof app.getAuthorizationHeader === "function") {
+    if (!token && typeof app.getAuthorizationHeader === "function") {
       const header = await app.getAuthorizationHeader();
-      if (header) return header.replace(/^Bearer\s+/i, "");
+      if (header) token = header.replace(/^Bearer\s+/i, "");
     }
   } catch {
     // Nicht eingeloggt oder Token nicht verfuegbar -> ohne Header weitermachen.
   }
-  return null;
+  tokenCache.set(app, { token, expiresAt: Date.now() + TOKEN_CACHE_MS });
+  return token;
 }
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") return input;
   if (input instanceof URL) return input.toString();
   return input.url;
+}
+
+/**
+ * Nur Requests an unser Go-Backend bekommen das Hexclave-Token. Insbesondere
+ * dürfen Calls an `api.hexclave.com/api/...` NICHT abgefangen werden: das
+ * `getAccessToken()` in `ApiAuth` würde dort einen Request-Loop auslösen.
+ */
+function isOwnApiRequest(url: string): boolean {
+  if (url.startsWith("/api/")) return true;
+  if (API_BASE) {
+    const apiRoot = `${API_BASE}/api/`;
+    return url === apiRoot.slice(0, -1) || url.startsWith(apiRoot);
+  }
+  return false;
 }
 
 /**
@@ -48,7 +71,7 @@ export function ApiAuth() {
 
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = requestUrl(input);
-      const isApiRequest = url.startsWith("/api/") || url.includes("/api/");
+      const isApiRequest = isOwnApiRequest(url);
       if (!isApiRequest) {
         return originalFetch(input as RequestInfo, init);
       }

@@ -49,7 +49,7 @@ func (s *Store) ListSellerProducts(ctx context.Context, sellerID string) ([]Admi
 }
 
 type AdminProduct struct {
-	model.Product
+	model.ProductRow
 	OrdersCount int `json:"-" db:"orders_count"`
 }
 
@@ -65,12 +65,12 @@ type Overview struct {
 }
 
 type RecentOrder struct {
-	ID             string          `json:"id"`
-	Title          string          `json:"title"`
-	BuyerName      *string         `json:"buyerName"`
-	AmountCents    int             `json:"amountCents"`
-	GiftCardDeduct *int            `json:"giftCardDeduction"`
-	CreatedAt      model.Timestamp `json:"createdAt"`
+	ID             string          `json:"id" db:"id"`
+	Title          string          `json:"title" db:"title"`
+	BuyerName      *string         `json:"buyerName" db:"buyer_name"`
+	AmountCents    int             `json:"amountCents" db:"amount_cents"`
+	GiftCardDeduct *int            `json:"giftCardDeduction" db:"gift_card_deduction"`
+	CreatedAt      model.Timestamp `json:"createdAt" db:"created_at"`
 }
 
 func (s *Store) Overview(ctx context.Context, sellerID string, isAdmin bool) (Overview, error) {

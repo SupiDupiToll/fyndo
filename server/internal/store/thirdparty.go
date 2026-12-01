@@ -10,18 +10,18 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const thirdPartyColumns = `id, "userId" AS user_id, "productUrl" AS product_url, "shopName" AS shop_name,
-	"shopHost" AS shop_host, "shopFaviconUrl" AS shop_favicon_url, "customerNote" AS customer_note,
-	"amountCents" AS amount_cents, "paymentToken" AS payment_token, "adminNote" AS admin_note,
-	"giftCardCodeUsed" AS gift_card_code_used, "giftCardDeduction" AS gift_card_deduction,
-	status, "notificationSentAt" AS notification_sent_at, "quotedAt" AS quoted_at,
-	"orderedAt" AS ordered_at, "fulfilledAt" AS fulfilled_at, "createdAt" AS created_at,
-	"updatedAt" AS updated_at`
+const thirdPartyColumns = `t.id, t."userId" AS user_id, t."productUrl" AS product_url, t."shopName" AS shop_name,
+	t."shopHost" AS shop_host, t."shopFaviconUrl" AS shop_favicon_url, t."customerNote" AS customer_note,
+	t."amountCents" AS amount_cents, t."paymentToken" AS payment_token, t."adminNote" AS admin_note,
+	t."giftCardCodeUsed" AS gift_card_code_used, t."giftCardDeduction" AS gift_card_deduction,
+	t.status, t."notificationSentAt" AS notification_sent_at, t."quotedAt" AS quoted_at,
+	t."orderedAt" AS ordered_at, t."fulfilledAt" AS fulfilled_at, t."createdAt" AS created_at,
+	t."updatedAt" AS updated_at`
 
 func (s *Store) CreateThirdPartyOrder(ctx context.Context, userID, productURL, shopName, shopHost string, favicon *string, note *string) (model.ThirdPartyOrder, error) {
 	rows, err := s.pool.Query(ctx, `
-		INSERT INTO "ThirdPartyOrder" (id, "userId", "productUrl", "shopName", "shopHost", "shopFaviconUrl", "customerNote", status)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, 'REQUESTED')
+		INSERT INTO "ThirdPartyOrder" AS t (id, "userId", "productUrl", "shopName", "shopHost", "shopFaviconUrl", "customerNote", status, "createdAt", "updatedAt")
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 'REQUESTED', now(), now())
 		RETURNING `+thirdPartyColumns,
 		newID(), userID, productURL, shopName, shopHost, favicon, note)
 	if err != nil {
@@ -68,7 +68,7 @@ func (s *Store) ListThirdPartyOrders(ctx context.Context) ([]model.ThirdPartyOrd
 }
 
 func (s *Store) GetThirdPartyOrder(ctx context.Context, id string) (model.ThirdPartyOrder, error) {
-	rows, err := s.pool.Query(ctx, `SELECT `+thirdPartyColumns+` FROM "ThirdPartyOrder" WHERE id = $1`, id)
+	rows, err := s.pool.Query(ctx, `SELECT `+thirdPartyColumns+` FROM "ThirdPartyOrder" t WHERE t.id = $1`, id)
 	if err != nil {
 		return model.ThirdPartyOrder{}, err
 	}
@@ -116,8 +116,8 @@ func (s *Store) GetThirdPartyOrderWithUser(ctx context.Context, id string) (mode
 
 func (s *Store) ListThirdPartyOrdersForUser(ctx context.Context, userID string) ([]model.ThirdPartyOrder, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT `+thirdPartyColumns+` FROM "ThirdPartyOrder"
-		WHERE "userId" = $1 ORDER BY "createdAt" DESC`, userID)
+		SELECT `+thirdPartyColumns+` FROM "ThirdPartyOrder" t
+		WHERE t."userId" = $1 ORDER BY t."createdAt" DESC`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +142,7 @@ func (s *Store) UpdateThirdPartyOrder(ctx context.Context, id string, patch map[
 	set = append(set, `"updatedAt" = now()`)
 	args = append(args, id)
 
-	query := `UPDATE "ThirdPartyOrder" SET ` + strings.Join(set, ", ") + ` WHERE id = $` + strconv.Itoa(index) + ` RETURNING ` + thirdPartyColumns
+	query := `UPDATE "ThirdPartyOrder" t SET ` + strings.Join(set, ", ") + ` WHERE t.id = $` + strconv.Itoa(index) + ` RETURNING ` + thirdPartyColumns
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
 		return model.ThirdPartyOrder{}, err

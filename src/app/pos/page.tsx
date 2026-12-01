@@ -5,6 +5,7 @@ import { useUser, useHexclaveApp } from "@hexclave/next";
 import { PosKiosk, type PosProduct } from "@/components/pos/pos-kiosk";
 import type { PosSettings } from "@/lib/pos-settings";
 import { queryParam, useApi } from "@/lib/use-api";
+import { useMe } from "@/lib/me";
 
 type BootstrapVendor = {
   id: string;
@@ -29,14 +30,6 @@ type PosBootstrap = {
   vendor: BootstrapVendor;
   products: BootstrapProduct[];
   settings: PosSettings;
-};
-
-type Me = {
-  id: string;
-  role: string;
-  sellerName: string | null;
-  email: string;
-  displayName: string;
 };
 
 // Der RBank-API-Host ist zur Build-Zeit öffentlich bekannt. Über
@@ -68,16 +61,18 @@ export default function PosPage() {
     setParamReady(true);
   }, []);
 
+  const userId = user?.id ?? null;
+
   useEffect(() => {
-    if (user === null) app.redirectToSignIn();
-  }, [user, app]);
+    if (userId === null) app.redirectToSignIn();
+  }, [userId, app]);
 
   const bootstrapUrl =
     paramReady && user && vendorParam
       ? `/api/pos/bootstrap?vendor=${encodeURIComponent(vendorParam)}`
       : null;
   const { data, error, loading } = useApi<PosBootstrap>(bootstrapUrl);
-  const { data: me, loading: meLoading } = useApi<Me>(user ? "/api/user/me" : null);
+  const { data: me, loading: meLoading } = useMe();
 
   if (!user) return null;
 

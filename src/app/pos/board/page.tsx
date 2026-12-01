@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useUser, useHexclaveApp } from "@hexclave/next";
 import { PosOrderBoard } from "@/components/pos/pos-order-board";
 import { queryParam, useApi } from "@/lib/use-api";
+import { useMe } from "@/lib/me";
 
 type BootstrapVendor = {
   id: string;
@@ -18,14 +19,6 @@ type PosBootstrap = {
   settings: unknown;
 };
 
-type Me = {
-  id: string;
-  role: string;
-  sellerName: string | null;
-  email: string;
-  displayName: string;
-};
-
 export default function PosBoardPage() {
   const user = useUser();
   const app = useHexclaveApp();
@@ -38,16 +31,18 @@ export default function PosBoardPage() {
     setParamReady(true);
   }, []);
 
+  const userId = user?.id ?? null;
+
   useEffect(() => {
-    if (user === null) app.redirectToSignIn();
-  }, [user, app]);
+    if (userId === null) app.redirectToSignIn();
+  }, [userId, app]);
 
   const bootstrapUrl =
     paramReady && user && vendorParam
       ? `/api/pos/bootstrap?vendor=${encodeURIComponent(vendorParam)}`
       : null;
   const { data, error, loading } = useApi<PosBootstrap>(bootstrapUrl);
-  const { data: me, loading: meLoading } = useApi<Me>(user ? "/api/user/me" : null);
+  const { data: me, loading: meLoading } = useMe();
 
   if (!user) return null;
 

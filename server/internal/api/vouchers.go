@@ -53,7 +53,7 @@ func (s *Server) handleActivateVoucher(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			slog.Error("aktivierungen zaehlen", "err", err)
 		} else if count >= voucher.PerUserLimit {
-			writeError(w, http.StatusConflict, "Du hast diesen Gutschein bereits so oft aktiviert.")
+			writeError(w, http.StatusConflict, "Du hast für diesen Gutschein bereits einen aktiven Code.")
 			return
 		}
 	}

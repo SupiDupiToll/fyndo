@@ -21,7 +21,8 @@ func (s *Store) ListVouchers(ctx context.Context, userID string) (model.VoucherR
 		       v.benefit, v."discountCents" AS discount_cents, v."maxUses" AS max_uses,
 		       v."perUserLimit" AS per_user_limit, v."validUntil" AS valid_until,
 		       v."isActive" AS is_active, v."createdAt" AS created_at, v."updatedAt" AS updated_at,
-		       (SELECT count(*) FROM "ShippingVoucherActivation" a WHERE a."voucherId" = v.id)::int AS activation_count
+		       (SELECT count(*) FROM "ShippingVoucherActivation" a
+		        WHERE a."voucherId" = v.id AND a.status <> 'CANCELLED')::int AS activation_count
 		FROM "ShippingVoucher" v
 		WHERE v."isActive" = true AND (v."validUntil" IS NULL OR v."validUntil" >= now())
 		ORDER BY v."createdAt" DESC`)
@@ -61,7 +62,16 @@ func (s *Store) ListVouchers(ctx context.Context, userID string) (model.VoucherR
 	items := make([]model.VoucherItem, 0, len(vouchers))
 	for _, voucher := range vouchers {
 		mine := byVoucher[voucher.ID]
-		usedForUser := len(mine)
+
+		// Nur aktive Codes zaehlen gegen das Nutzer-Limit. Sobald ein Code
+		// eingeloest (USED) oder storniert (CANCELLED) ist, darf derselbe
+		// Nutzer wieder einen neuen Code aktivieren.
+		activeForUser := 0
+		for _, candidate := range mine {
+			if candidate.Status == "ACTIVE" {
+				activeForUser++
+			}
+		}
 
 		var remainingUses *int
 		if voucher.MaxUses != nil {
@@ -71,19 +81,24 @@ func (s *Store) ListVouchers(ctx context.Context, userID string) (model.VoucherR
 			}
 			remainingUses = &remaining
 		}
-		userLimitReached := voucher.PerUserLimit > 0 && usedForUser >= voucher.PerUserLimit
+		userLimitReached := voucher.PerUserLimit > 0 && activeForUser >= voucher.PerUserLimit
 		soldOut := remainingUses != nil && *remainingUses <= 0
 
+		// Aktiv vor eingeloest; stornierte Codes werden gar nicht angezeigt.
 		var activation *model.Activation
-		if len(mine) > 0 {
-			chosen := mine[0]
-			for _, candidate := range mine {
-				if candidate.Status == "ACTIVE" {
-					chosen = candidate
+		for index := range mine {
+			if mine[index].Status == "ACTIVE" {
+				activation = &mine[index]
+				break
+			}
+		}
+		if activation == nil {
+			for index := range mine {
+				if mine[index].Status == "USED" {
+					activation = &mine[index]
 					break
 				}
 			}
-			activation = &chosen
 		}
 
 		items = append(items, model.VoucherItem{
@@ -103,7 +118,7 @@ func (s *Store) ListVouchers(ctx context.Context, userID string) (model.VoucherR
 			CanActivate:       !soldOut && !userLimitReached,
 			SoldOut:           soldOut,
 			UserLimitReached:  userLimitReached,
-			MyActivationCount: usedForUser,
+			MyActivationCount: activeForUser,
 			Activation:        activation,
 		})
 	}

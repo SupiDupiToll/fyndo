@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { useHexclaveApp, useUser } from "@hexclave/next";
 import { LandingCta } from "@/components/landing/landing-cta";
+import { invalidateMe } from "@/lib/me";
 
 const LINKS = [
   { href: "/features/marktplatz", label: "Marktplatz" },
@@ -54,7 +55,7 @@ export function LandingNav() {
               <button
                 type="button"
                 className="f-nav__signin"
-                onClick={() => user.signOut()}
+                onClick={() => { invalidateMe(); void user.signOut(); }}
               >
                 Abmelden
               </button>

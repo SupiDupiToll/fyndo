@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { useUser, useHexclaveApp } from "@hexclave/next";
 import { formatEuro } from "@/lib/format";
 import { getProductPriceLabel } from "@/lib/shop";
@@ -58,26 +59,20 @@ function ProductNotFound({ message }: { message: string }) {
   );
 }
 
-export default function ProductsPage() {
+function ProductsContent() {
   const user = useUser();
   const app = useHexclaveApp();
-  const [params, setParams] = useState<URLSearchParams | null>(null);
+  const searchParams = useSearchParams();
 
-  useEffect(() => {
-    setParams(new URLSearchParams(window.location.search));
-  }, []);
-
-  const id = params?.get("id") ?? null;
-  const query = params?.get("q")?.trim() ?? "";
+  const id = searchParams.get("id");
+  const query = searchParams.get("q")?.trim() ?? "";
 
   const detail = useApi<Product>(
     id ? `/api/products/${encodeURIComponent(id)}` : null,
   );
   const list = useApi<Product[]>(
-    params && !id ? `/api/products${query ? `?q=${encodeURIComponent(query)}` : ""}` : null,
+    !id ? `/api/products${query ? `?q=${encodeURIComponent(query)}` : ""}` : null,
   );
-
-  if (!params) return <Spinner />;
 
   if (id) {
     if (detail.loading || (!detail.data && !detail.error)) return <Spinner />;
@@ -206,5 +201,13 @@ export default function ProductsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={<Spinner />}>
+      <ProductsContent />
+    </Suspense>
   );
 }

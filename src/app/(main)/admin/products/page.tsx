@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ProductListAdmin } from "@/components/pos/admin-product-list";
 import { useApi } from "@/lib/use-api";
+import { useMe } from "@/lib/me";
 
 type AdminProduct = {
   id: string;
@@ -18,17 +19,9 @@ type AdminProduct = {
   sellerLabel: string;
 };
 
-type Me = {
-  id: string;
-  role: string;
-  sellerName: string | null;
-  email: string;
-  displayName: string;
-};
-
 export default function AdminProductsPage() {
   const { data: products, error, loading } = useApi<AdminProduct[]>("/api/admin/products");
-  const { data: user } = useApi<Me>("/api/user/me");
+  const { data: user } = useMe();
 
   if (loading) {
     return (

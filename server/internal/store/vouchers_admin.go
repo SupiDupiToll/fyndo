@@ -22,7 +22,8 @@ type voucherWithCount struct {
 func (s *Store) GetVoucherWithCount(ctx context.Context, id string) (model.ShippingVoucher, int, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT `+voucherColumns+`,
-		       (SELECT count(*) FROM "ShippingVoucherActivation" a WHERE a."voucherId" = v.id)::int AS activation_count
+		       (SELECT count(*) FROM "ShippingVoucherActivation" a
+		        WHERE a."voucherId" = v.id AND a.status <> 'CANCELLED')::int AS activation_count
 		FROM "ShippingVoucher" v WHERE v.id = $1`, id)
 	if err != nil {
 		return model.ShippingVoucher{}, 0, err
@@ -42,7 +43,7 @@ func (s *Store) CountUserActivations(ctx context.Context, voucherID, userID stri
 	var count int
 	err := s.pool.QueryRow(ctx, `
 		SELECT count(*)::int FROM "ShippingVoucherActivation"
-		WHERE "voucherId" = $1 AND "userId" = $2`, voucherID, userID).Scan(&count)
+		WHERE "voucherId" = $1 AND "userId" = $2 AND status = 'ACTIVE'`, voucherID, userID).Scan(&count)
 	return count, err
 }
 
@@ -71,6 +72,12 @@ type AdminVoucherEntry struct {
 	model.ShippingVoucher
 	ActivationCount int                  `json:"-" db:"activation_count"`
 	Activations     []AdminActivationRow `json:"activations"`
+	Count           CountActivations     `json:"_count"`
+}
+
+// CountActivations bildet die Prisma-Relation `_count.activations` ab.
+type CountActivations struct {
+	Activations int `json:"activations"`
 }
 
 type AdminActivationRow struct {
@@ -87,7 +94,8 @@ type UserRef struct {
 
 func (s *Store) ListVouchersAdmin(ctx context.Context) ([]AdminVoucherEntry, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+voucherColumns+`,
-		(SELECT count(*) FROM "ShippingVoucherActivation" a WHERE a."voucherId" = v.id)::int AS activation_count
+		(SELECT count(*) FROM "ShippingVoucherActivation" a
+		 WHERE a."voucherId" = v.id AND a.status <> 'CANCELLED')::int AS activation_count
 		FROM "ShippingVoucher" v ORDER BY v."createdAt" DESC`)
 	if err != nil {
 		return nil, err
@@ -125,6 +133,7 @@ func (s *Store) ListVouchersAdmin(ctx context.Context) ([]AdminVoucherEntry, err
 			ShippingVoucher: voucher.ShippingVoucher,
 			ActivationCount: voucher.ActivationCount,
 			Activations:     byVoucher[voucher.ID],
+			Count:           CountActivations{Activations: voucher.ActivationCount},
 		}
 		if entry.Activations == nil {
 			entry.Activations = []AdminActivationRow{}

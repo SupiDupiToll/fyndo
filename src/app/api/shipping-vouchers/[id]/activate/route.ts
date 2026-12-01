@@ -25,7 +25,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const { id } = await params;
   const voucher = await prisma.shippingVoucher.findUnique({
     where: { id },
-    include: { _count: { select: { activations: true } } },
+    include: {
+      _count: {
+        select: { activations: { where: { status: { not: "CANCELLED" } } } },
+      },
+    },
   });
 
   if (!voucher || !voucher.isActive) {
@@ -42,11 +46,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
 
   if (voucher.perUserLimit > 0) {
     const userActivations = await prisma.shippingVoucherActivation.count({
-      where: { voucherId: voucher.id, userId: user.id },
+      where: { voucherId: voucher.id, userId: user.id, status: "ACTIVE" },
     });
     if (userActivations >= voucher.perUserLimit) {
       return NextResponse.json(
-        { error: "Du hast diesen Gutschein bereits so oft aktiviert." },
+        { error: "Du hast für diesen Gutschein bereits einen aktiven Code." },
         { status: 409 },
       );
     }

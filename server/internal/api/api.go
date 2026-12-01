@@ -221,6 +221,9 @@ func (s *Server) withLogging(next http.Handler) http.Handler {
 				"status", recorder.status,
 				"duration", time.Since(start).Round(time.Millisecond).String(),
 			)
+			if r.URL.Path == "/api/user/me" {
+				slog.Info("me-debug", "query", r.URL.RawQuery)
+			}
 		}()
 		next.ServeHTTP(recorder, r)
 	})

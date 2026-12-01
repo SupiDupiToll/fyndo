@@ -2,6 +2,26 @@ import { formatEuro } from "@/lib/format";
 
 export type ShippingVoucherBenefit = "FREE_SHIPPING" | "SHIPPING_DISCOUNT";
 
+export type ShippingVoucherRef = {
+  activationId: string;
+  code: string;
+  status: "ACTIVE" | "USED" | "CANCELLED";
+  voucherId: string;
+  title: string;
+  shopName: string;
+  benefit: ShippingVoucherBenefit;
+  discountCents: number | null;
+  activatedAt: string;
+  usedAt: string | null;
+};
+
+/** Liest den Versandgutschein-Code aus der Kundennotiz einer Bestellung. */
+export function extractVoucherCode(note: string | null | undefined): string {
+  if (!note) return "";
+  const match = note.match(/versandgutschein:\s*([a-z0-9-]+)/i);
+  return match ? match[1].toUpperCase() : "";
+}
+
 export type ShippingVoucherInput = {
   title: string;
   description: string | null;
@@ -117,7 +137,7 @@ export function voucherBadgeLabel(benefit: string, discountCents: number | null)
 }
 
 export function voucherUsageLabel(perUserLimit: number): string {
-  if (perUserLimit === 1) return "Einmal anwendbar";
-  if (perUserLimit > 1) return `Bis zu ${perUserLimit}-mal anwendbar`;
-  return "Beliebig oft anwendbar";
+  if (perUserLimit === 1) return "1 Code gleichzeitig";
+  if (perUserLimit > 1) return `Bis zu ${perUserLimit} Codes gleichzeitig`;
+  return "Beliebig viele Codes";
 }

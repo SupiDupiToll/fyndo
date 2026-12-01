@@ -28,6 +28,7 @@ function ConciergeForm() {
   const [loadingSubmit, setLoadingSubmit] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [voucherRefreshKey, setVoucherRefreshKey] = useState(0);
 
   useEffect(() => {
     const urlParam = searchParams.get("url");
@@ -72,7 +73,11 @@ function ConciergeForm() {
       const response = await fetch("/api/third-party-orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productUrl: productUrl.trim(), customerNote: buildNote() }),
+        body: JSON.stringify({
+          productUrl: productUrl.trim(),
+          customerNote: buildNote(),
+          shippingVoucherCode: voucherCode.trim() || undefined,
+        }),
       });
       const data = (await response.json()) as { error?: string; message?: string };
 
@@ -81,6 +86,8 @@ function ConciergeForm() {
       setMessage(data.message ?? "Anfrage wurde gesendet.");
       setPreview(null);
       setProductUrl(""); setQuantity(1); setOptions(""); setEstimatedPrice(""); setVoucherCode("");
+      // Der eingelöste Code ist jetzt verbraucht -> Gutschein-Sektion neu laden.
+      setVoucherRefreshKey((current) => current + 1);
     } catch {
       setError("Bestellung konnte nicht erstellt werden.");
     } finally { setLoadingSubmit(false); }
@@ -191,6 +198,7 @@ function ConciergeForm() {
       <div className="border-t border-line my-16" />
 
       <ShippingVoucherSection
+        refreshKey={voucherRefreshKey}
         onUseCode={(code) => {
           setVoucherCode(code);
           window.scrollTo({ top: 0, behavior: "smooth" });
