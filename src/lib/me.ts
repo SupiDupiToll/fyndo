@@ -32,7 +32,7 @@ export function getMe(force = false): Promise<Me | null> {
   }
   if (inflight) return inflight;
 
-  inflight = fetch(apiUrl("/api/user/me?src=me-cache"), { cache: "no-store" })
+  inflight = fetch(apiUrl("/api/user/me"), { cache: "no-store" })
     .then(async (response) => {
       if (!response.ok) return null;
       return (await response.json()) as Me;
