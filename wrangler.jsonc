@@ -1,17 +1,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "fyndo",
-  // Reine Static-Assets-Auslieferung (Frontend). Die API läuft als Go-Server
-  // auf dem VPS unter https://fyndo-api.sdtoll.de – dieser Worker führt keinen
-  // Anwendungscode aus, daher greift auch kein CPU-Limit.
-  //
-  // Deploy: `pnpm build:static` (erzeugt `out/`) und danach `pnpm deploy`.
+  // Cloudflare Worker über `@opennextjs/cloudflare`. Der Build erzeugt
+  // `.open-next/worker.js` und die Static Assets unter `.open-next/assets`.
+  // Deploy über Workers Builds: `pnpm run build` und `npx wrangler deploy`.
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
-    "directory": "./out",
-    // Next exportiert mit trailingSlash: /produkte/ -> produkte/index.html.
-    "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    // Middleware muss für /pos-audio/* laufen, damit der Direktzugriff
+    // gesperrt bleibt (siehe src/proxy.ts).
+    "run_worker_first": ["/pos-audio/*"]
   },
   "observability": {
     "enabled": true
