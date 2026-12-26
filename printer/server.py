@@ -57,7 +57,7 @@ from urllib.parse import parse_qs, urlparse
 # Konfiguration
 # ---------------------------------------------------------------------------
 
-PORT = int(os.environ.get("PORT", "8787"))
+PORT = int(os.environ.get("PORT", "8788"))
 HOST = os.environ.get("HOST", "0.0.0.0")
 PRINTER_NAME = os.environ.get("PRINTER_NAME", "Bondrucker")
 PRINTER_MODE = os.environ.get("PRINTER_MODE", "cups").lower()  # cups | device
