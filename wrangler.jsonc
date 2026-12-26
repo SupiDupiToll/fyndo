@@ -10,6 +10,9 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
+    // OpenNext verlangt diese Werte, sobald run_worker_first aktiv ist.
+    "html_handling": "none",
+    "not_found_handling": "none",
     // Middleware muss für /pos-audio/* laufen, damit der Direktzugriff
     // gesperrt bleibt (siehe src/proxy.ts).
     "run_worker_first": ["/pos-audio/*"]
