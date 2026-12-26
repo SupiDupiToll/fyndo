@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
-import { getAppUrl } from "@/lib/env";
-import { createRbankPayment } from "@/lib/rbank";
 import { POS_PAYMENT_METHODS } from "@/lib/pos";
+import { allowRateLimit, clientIp } from "@/lib/rate-limit";
 import { findVariant, parseVariants } from "@/lib/product-variants";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
+  if (!allowRateLimit(`pos-orders:${clientIp(request)}`, 30, 60_000)) {
+    return NextResponse.json({ error: "Zu viele Bestellungen. Bitte kurz warten." }, { status: 429 });
+  }
   let body: {
     vendor?: string;
     items?: {
@@ -30,6 +32,9 @@ export async function POST(request: NextRequest) {
 
   if (!vendorName) {
     return NextResponse.json({ error: "Verkäufer fehlt." }, { status: 400 });
+  }
+  if (rawItems.length > 50) {
+    return NextResponse.json({ error: "Zu viele Artikel im Warenkorb." }, { status: 400 });
   }
 
   const items = rawItems
@@ -57,6 +62,9 @@ export async function POST(request: NextRequest) {
 
   if (items.length === 0) {
     return NextResponse.json({ error: "Keine Artikel im Warenkorb." }, { status: 400 });
+  }
+  if (items.some((i) => i.qty > 100) || items.reduce((sum, i) => sum + i.qty, 0) > 200) {
+    return NextResponse.json({ error: "Zu viele Artikel im Warenkorb." }, { status: 400 });
   }
 
   const vendor = await prisma.user.findFirst({
@@ -111,30 +119,21 @@ export async function POST(request: NextRequest) {
 
   const posGroupId = randomUUID();
   const posConfirmToken = randomUUID();
-  const totalCents = items.reduce((sum, item) => {
+  let totalCents = 0;
+  for (const item of items) {
     const product = products.find((p) => p.id === item.productId)!;
     const variant = findVariant(product, item.variantId);
-    return sum + (variant ? variant.priceCents : product.price) * item.qty;
-  }, 0);
-
-  // RBank-Session bereits bei der Bestell-Erstellung vorbereiten, damit der
-  // Checkout beim Zahlungsart-Klick sofort startet (kein Warten auf die
-  // Session-Erzeugung). Schlägt das fehl, bleibt die Order trotzdem bestehen
-  // und die Pay-Route erzeugt die Session bei Bedarf nach.
-  let rbankToken: string | null = null;
-  try {
-    const sellerName = vendor.sellerName ?? vendor.displayName;
-    const session = await createRbankPayment({
-      amount: totalCents,
-      description: `${products.map((p) => p.title).join(", ")} – POS ${sellerName}`,
-      redirectUrl: `${getAppUrl()}/pos/${encodeURIComponent(sellerName)}?payed=1`,
-      cancelUrl: `${getAppUrl()}/pos/${encodeURIComponent(sellerName)}?cancelled=1`,
-      metadata: { posGroupId, sellerId: vendor.id, pos: "1" },
-    });
-    rbankToken = session.token;
-  } catch (error) {
-    console.error("RBank POS session pre-creation failed:", error);
+    const price = variant ? variant.priceCents : product.price;
+    const lineTotal = price * item.qty;
+    if (price < 0 || lineTotal > 100000000 || totalCents > 100000000 - lineTotal) {
+      return NextResponse.json({ error: "Bestellsumme zu hoch." }, { status: 400 });
+    }
+    totalCents += lineTotal;
   }
+
+  // Keine RBank-Session bei der Bestell-Erstellung vorab anlegen; die Session
+  // entsteht erst beim tatsaechlichen Zahlen.
+  const rbankToken: string | null = null;
 
   const maxOrder = await prisma.order.aggregate({
     where: { product: { sellerId: vendor.id }, posOrderNumber: { not: null } },

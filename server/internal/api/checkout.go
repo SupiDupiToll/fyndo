@@ -44,7 +44,7 @@ func (s *Server) handleCheckoutCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	product, err := s.store.GetProduct(r.Context(), body.ProductID)
-	if err != nil || !product.IsActive {
+	if err != nil || !product.IsActive || product.PosOnly {
 		writeError(w, http.StatusNotFound, "Produkt nicht gefunden.")
 		return
 	}
@@ -117,6 +117,12 @@ func (s *Server) handleCheckoutCreate(w http.ResponseWriter, r *http.Request) {
 		}
 		basePaymentAmount -= giftCardDeduction
 		giftCardUsed = &formatted
+		// Gutschein sofort atomar abbuchen, damit parallele Checkouts und
+		// Teilzahlungen das Guthaben nicht mehrfach verwenden koennen.
+		if err := s.store.DecrementGiftCard(r.Context(), formatted, giftCardDeduction); err != nil {
+			writeError(w, http.StatusBadRequest, "Ungültiger oder aufgebrauchter Gutscheincode.")
+			return
+		}
 	}
 
 	var voucherFaceValue *int
@@ -142,17 +148,21 @@ func (s *Server) handleCheckoutCreate(w http.ResponseWriter, r *http.Request) {
 		newOrder.VariantName = &selectedVariant.Name
 	}
 
+	refundGiftCard := func() {
+		if giftCardUsed != nil && giftCardDeduction > 0 {
+			_ = s.store.RefundGiftCard(r.Context(), *giftCardUsed, giftCardDeduction)
+		}
+	}
+
 	// Vollstaendig durch Gutschein gedeckt: sofort bezahlt.
 	if basePaymentAmount <= 0 {
 		newOrder.Status = "PAID"
 		order, err := s.store.CreateOrder(r.Context(), newOrder)
 		if err != nil {
 			slog.Error("bestellung anlegen", "err", err)
+			refundGiftCard()
 			writeError(w, http.StatusInternalServerError, "Checkout konnte nicht gestartet werden.")
 			return
-		}
-		if giftCardUsed != nil {
-			_ = s.store.DecrementGiftCard(r.Context(), *giftCardUsed, giftCardDeduction)
 		}
 		_ = s.store.AddSellerBalance(r.Context(), product.SellerID, basePaymentAmount+giftCardDeduction)
 		writeJSON(w, http.StatusOK, map[string]string{
@@ -161,18 +171,25 @@ func (s *Server) handleCheckoutCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existing, err := s.store.FindPendingOrder(r.Context(), user.ID, product.ID, basePaymentAmount, newOrder.VariantID)
 	var order model.Order
-	if errors.Is(err, store.ErrNotFound) {
-		order, err = s.store.CreateOrder(r.Context(), newOrder)
-	}
-	if err != nil && !errors.Is(err, store.ErrNotFound) {
-		slog.Error("bestellung anlegen", "err", err)
-		writeError(w, http.StatusInternalServerError, "Checkout konnte nicht gestartet werden.")
-		return
+	if giftCardUsed == nil {
+		existing, findErr := s.store.FindPendingOrder(r.Context(), user.ID, product.ID, basePaymentAmount, newOrder.VariantID)
+		if findErr == nil {
+			order = existing
+		} else if !errors.Is(findErr, store.ErrNotFound) {
+			slog.Error("bestellung suchen", "err", findErr)
+			writeError(w, http.StatusInternalServerError, "Checkout konnte nicht gestartet werden.")
+			return
+		}
 	}
 	if order.ID == "" {
-		order = existing
+		order, err = s.store.CreateOrder(r.Context(), newOrder)
+		if err != nil {
+			slog.Error("bestellung anlegen", "err", err)
+			refundGiftCard()
+			writeError(w, http.StatusInternalServerError, "Checkout konnte nicht gestartet werden.")
+			return
+		}
 	}
 
 	description := product.Title + " - " + user.DisplayName
@@ -202,6 +219,7 @@ func (s *Server) handleCheckoutCreate(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		slog.Error("rbank session", "err", err)
+		refundGiftCard()
 		writeError(w, http.StatusInternalServerError, "Checkout konnte nicht gestartet werden.")
 		return
 	}
@@ -232,7 +250,7 @@ func (s *Server) handleCheckoutBulk(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Ungueltige Eingabedaten.")
 		return
 	}
-	if len(body.Items) == 0 {
+	if len(body.Items) == 0 || len(body.Items) > 100 {
 		writeError(w, http.StatusBadRequest, "Keine Artikel zum Bezahlen.")
 		return
 	}
@@ -265,15 +283,24 @@ func (s *Server) handleCheckoutBulk(w http.ResponseWriter, r *http.Request) {
 	orders := make([]store.NewOrder, 0, len(body.Items))
 	total := 0
 	for _, item := range body.Items {
-		amount, _ := intValue(item.AmountCents)
-		if amount <= 0 {
+		product, ok := byID[item.ProductID]
+		if !ok || product.Kind != "PRODUCT" || product.Price <= 0 {
+			writeError(w, http.StatusBadRequest, "Artikel kann nicht online gekauft werden.")
+			return
+		}
+		amount := product.Price
+		if provided, ok := intValue(item.AmountCents); ok && provided != amount {
+			writeError(w, http.StatusBadRequest, "Produktpreis stimmt nicht.")
+			return
+		}
+		if amount <= 0 || total > 100000000-amount {
 			writeError(w, http.StatusBadRequest, "Ungueltiger Betrag.")
 			return
 		}
 		total += amount
 		orders = append(orders, store.NewOrder{
 			UserID:      &user.ID,
-			ProductID:   item.ProductID,
+			ProductID:   product.ID,
 			AmountCents: amount,
 			BuyerName:   user.DisplayName,
 			BuyerEmail:  user.Email,

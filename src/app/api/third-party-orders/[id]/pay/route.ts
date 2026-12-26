@@ -60,9 +60,26 @@ export async function POST(
     const redirectUrl = `${appUrl}/bestellungen/complete?thirdPartyOrderId=${order.id}`;
     const cancelUrl = `${appUrl}/bestellungen?cancelled=1`;
 
+    let reserved = false;
+    if (giftCardCodeUsed && giftCardDeduction > 0) {
+      const debit = await prisma.giftCard.updateMany({
+        where: {
+          code: giftCardCodeUsed,
+          buyerId: user.id,
+          status: "ACTIVE",
+          remainingBalance: { gte: giftCardDeduction },
+        },
+        data: { remainingBalance: { decrement: giftCardDeduction } },
+      });
+      if (debit.count !== 1) {
+        return NextResponse.json({ error: "Ungültiger oder aufgebrauchter Gutscheincode." }, { status: 400 });
+      }
+      reserved = true;
+    }
+
     if (paymentAmount <= 0) {
-      await prisma.thirdPartyOrder.update({
-        where: { id },
+      const claimed = await prisma.thirdPartyOrder.updateMany({
+        where: { id, userId: user.id, status: "QUOTED" },
         data: {
           status: "ORDERED",
           orderedAt: new Date(),
@@ -70,27 +87,38 @@ export async function POST(
           giftCardDeduction,
         },
       });
-
-      if (giftCardCodeUsed && giftCardDeduction > 0) {
-        await prisma.giftCard.update({
-          where: { code: giftCardCodeUsed },
-          data: { remainingBalance: { decrement: giftCardDeduction } },
-        });
+      if (claimed.count !== 1) {
+        if (reserved && giftCardCodeUsed && giftCardDeduction > 0) {
+          await prisma.giftCard
+            .update({ where: { code: giftCardCodeUsed }, data: { remainingBalance: { increment: giftCardDeduction } } })
+            .catch(() => undefined);
+        }
+        return NextResponse.json({ error: "Bestellung kann nicht bezahlt werden." }, { status: 409 });
       }
 
       return NextResponse.json({ paid: true, message: "Mit Gutschein bezahlt." });
     }
 
-    const session = await createRbankPayment({
-      amount: paymentAmount,
-      description: `Drittshop: ${order.shopName} - ${user.displayName}${giftCardDeduction > 0 ? ` (Gutschein ${formatEuro(giftCardDeduction)})` : ""}`,
-      redirectUrl,
-      cancelUrl,
-      metadata: {
-        thirdPartyOrderId: order.id,
-        userId: user.id,
-      },
-    });
+    let session;
+    try {
+      session = await createRbankPayment({
+        amount: paymentAmount,
+        description: `Drittshop: ${order.shopName} - ${user.displayName}${giftCardDeduction > 0 ? ` (Gutschein ${formatEuro(giftCardDeduction)})` : ""}`,
+        redirectUrl,
+        cancelUrl,
+        metadata: {
+          thirdPartyOrderId: order.id,
+          userId: user.id,
+        },
+      });
+    } catch (error) {
+      if (reserved && giftCardCodeUsed && giftCardDeduction > 0) {
+        await prisma.giftCard
+          .update({ where: { code: giftCardCodeUsed }, data: { remainingBalance: { increment: giftCardDeduction } } })
+          .catch(() => undefined);
+      }
+      throw error;
+    }
 
     await prisma.thirdPartyOrder.update({
       where: { id },

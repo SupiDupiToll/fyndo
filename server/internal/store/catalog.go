@@ -180,12 +180,10 @@ func (s *Store) UpdateProduct(ctx context.Context, id string, patch map[string]a
 	return record.ToProduct(), nil
 }
 
-// DeleteProduct loescht erst die Bestellungen, dann das Produkt (wie die Route).
+// DeleteProduct deaktiviert ein Produkt, statt Bestellungen anderer Kaeufer
+// mitzuloeschen. Die Bestellhistorie bleibt erhalten.
 func (s *Store) DeleteProduct(ctx context.Context, id string) error {
-	if _, err := s.pool.Exec(ctx, `DELETE FROM "Order" WHERE "productId" = $1`, id); err != nil {
-		return err
-	}
-	tag, err := s.pool.Exec(ctx, `DELETE FROM "Product" WHERE id = $1`, id)
+	tag, err := s.pool.Exec(ctx, `UPDATE "Product" SET "isActive" = false WHERE id = $1`, id)
 	if err != nil {
 		return err
 	}

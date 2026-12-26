@@ -1,6 +1,7 @@
 package api
 
 import (
+	"crypto/rand"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -15,13 +16,19 @@ import (
 const voucherCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 func generateVoucherCode() string {
-	raw := randomToken(8)
-	// Hex -> Alphabet, damit der Code wie bisher aussieht.
+	// Gleichmaessige Auswahl ueber das Alphabet aus echten Zufallsbytes
+	// (len(Alphabet)=32 teilt 256 ohne Rest).
 	out := make([]byte, 8)
-	for index := 0; index < 8; index++ {
-		out[index] = voucherCodeAlphabet[int(raw[index])%len(voucherCodeAlphabet)]
+	raw := make([]byte, 8)
+	for {
+		if _, err := rand.Read(raw); err != nil {
+			panic("zufallsquelle nicht verfuegbar: " + err.Error())
+		}
+		for index := range out {
+			out[index] = voucherCodeAlphabet[int(raw[index])%len(voucherCodeAlphabet)]
+		}
+		return "VERSAND-" + string(out)
 	}
-	return "VERSAND-" + string(out)
 }
 
 func (s *Server) handleActivateVoucher(w http.ResponseWriter, r *http.Request) {
@@ -30,33 +37,6 @@ func (s *Server) handleActivateVoucher(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
-
-	voucher, activationCount, err := s.store.GetVoucherWithCount(r.Context(), id)
-	if err != nil {
-		writeError(w, http.StatusNotFound, "Dieser Gutschein ist nicht verfügbar.")
-		return
-	}
-	if !voucher.IsActive {
-		writeError(w, http.StatusNotFound, "Dieser Gutschein ist nicht verfügbar.")
-		return
-	}
-	if voucher.ValidUntil.Valid && voucher.ValidUntil.Time.Before(time.Now()) {
-		writeError(w, http.StatusGone, "Dieser Gutschein ist abgelaufen.")
-		return
-	}
-	if voucher.MaxUses != nil && activationCount >= *voucher.MaxUses {
-		writeError(w, http.StatusConflict, "Dieser Gutschein ist leider schon vergriffen.")
-		return
-	}
-	if voucher.PerUserLimit > 0 {
-		count, err := s.store.CountUserActivations(r.Context(), voucher.ID, user.ID)
-		if err != nil {
-			slog.Error("aktivierungen zaehlen", "err", err)
-		} else if count >= voucher.PerUserLimit {
-			writeError(w, http.StatusConflict, "Du hast für diesen Gutschein bereits einen aktiven Code.")
-			return
-		}
-	}
 
 	code := generateVoucherCode()
 	for attempt := 0; attempt < 5; attempt++ {
@@ -71,10 +51,19 @@ func (s *Server) handleActivateVoucher(w http.ResponseWriter, r *http.Request) {
 		code = generateVoucherCode()
 	}
 
-	activation, err := s.store.CreateActivation(r.Context(), voucher.ID, user.ID, code)
+	activation, err := s.store.ActivateVoucherAtomic(r.Context(), id, user.ID, code)
 	if err != nil {
-		slog.Error("gutschein aktivieren", "err", err)
-		writeError(w, http.StatusInternalServerError, "Gutschein konnte nicht aktiviert werden.")
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			writeError(w, http.StatusNotFound, "Dieser Gutschein ist nicht verfügbar.")
+		case errors.Is(err, store.ErrVoucherExpired):
+			writeError(w, http.StatusGone, "Dieser Gutschein ist abgelaufen.")
+		case errors.Is(err, store.ErrVoucherUnavailable):
+			writeError(w, http.StatusConflict, "Dieser Gutschein ist leider schon vergriffen oder du hast bereits einen aktiven Code.")
+		default:
+			slog.Error("gutschein aktivieren", "err", err)
+			writeError(w, http.StatusInternalServerError, "Gutschein konnte nicht aktiviert werden.")
+		}
 		return
 	}
 	writeJSON(w, http.StatusCreated, activation)

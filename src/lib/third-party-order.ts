@@ -34,10 +34,14 @@ function normalizeHostname(hostname: string) {
 }
 
 function isPrivateHostname(hostname: string) {
-  if (hostname === "localhost" || hostname === "::1") return true;
+  const lower = hostname.toLowerCase().replace(/\.$/, "");
+  if (lower === "localhost" || lower.endsWith(".localhost") || lower === "::1") return true;
+  if (lower.startsWith("fc") || lower.startsWith("fd") || lower.startsWith("fe80:") || lower.startsWith("::ffff:")) {
+    return true;
+  }
 
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) {
-    const parts = hostname.split(".").map((part) => Number(part));
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(lower)) {
+    const parts = lower.split(".").map((part) => Number(part));
     const [first, second] = parts;
 
     if (
@@ -51,6 +55,15 @@ function isPrivateHostname(hostname: string) {
   }
 
   return false;
+}
+
+function validatePreviewUrl(url: URL) {
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("URL_SCHEME_UNSUPPORTED");
+  }
+  if (!url.hostname || isPrivateHostname(url.hostname)) {
+    throw new Error("URL_HOST_BLOCKED");
+  }
 }
 
 function resolveUrl(value: string, baseUrl: URL) {
@@ -127,13 +140,7 @@ export type ShopPreview = {
 export async function fetchShopPreview(rawUrl: string): Promise<ShopPreview> {
   const parsedUrl = new URL(rawUrl.trim());
 
-  if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-    throw new Error("URL_SCHEME_UNSUPPORTED");
-  }
-
-  if (isPrivateHostname(parsedUrl.hostname)) {
-    throw new Error("URL_HOST_BLOCKED");
-  }
+  validatePreviewUrl(parsedUrl);
 
   const fallbackHost = normalizeHostname(parsedUrl.hostname);
   const fallbackName = fallbackHost || "Unbekannter Shop";
@@ -144,15 +151,28 @@ export async function fetchShopPreview(rawUrl: string): Promise<ShopPreview> {
     const timeout = setTimeout(() => controller.abort(), 6000);
 
     try {
-      const response = await fetch(parsedUrl.toString(), {
-        headers: {
-          "user-agent": "Mozilla/5.0 (compatible; fyndo/1.0; +https://fyndo.sdtoll.de)",
-          accept: "text/html,application/xhtml+xml",
-        },
-        redirect: "follow",
-        signal: controller.signal,
-        cache: "no-store",
-      });
+      // Redirects manuell verfolgen und jede Ziel-URL erneut prüfen, damit
+      // eine Weiterleitung nicht auf interne Adressen zeigt.
+      let currentUrl = parsedUrl;
+      let response: Response | null = null;
+      for (let hop = 0; hop < 5; hop++) {
+        validatePreviewUrl(currentUrl);
+        response = await fetch(currentUrl.toString(), {
+          headers: {
+            "user-agent": "Mozilla/5.0 (compatible; fyndo/1.0; +https://fyndo.sdtoll.de)",
+            accept: "text/html,application/xhtml+xml",
+          },
+          redirect: "manual",
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (response.status < 300 || response.status >= 400) break;
+        const location = response.headers.get("location");
+        if (!location) break;
+        currentUrl = new URL(location, currentUrl);
+        if (hop === 4) throw new Error("zu viele weiterleitungen");
+      }
+      if (!response) throw new Error("Vorschau fehlgeschlagen");
 
       const contentType = response.headers.get("content-type") ?? "";
       const isHtml = contentType.includes("text/html") || contentType.includes("application/xhtml+xml");

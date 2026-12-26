@@ -25,6 +25,10 @@ var posPaymentMethods = []string{"RBANK", "TIPPIE", "TERMINAL", "CASH", "GUTSCHE
 // ---------------------------------------------------------------- Bestellung anlegen
 
 func (s *Server) handlePosCreateOrder(w http.ResponseWriter, r *http.Request) {
+	if !s.posOrderLimiter.allow(clientIP(r), 30, time.Minute) {
+		writeError(w, http.StatusTooManyRequests, "Zu viele Bestellungen. Bitte kurz warten.")
+		return
+	}
 	var body struct {
 		Vendor string `json:"vendor"`
 		Items  []struct {
@@ -37,6 +41,10 @@ func (s *Server) handlePosCreateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := readJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "Ungültige Eingabedaten.")
+		return
+	}
+	if len(body.Items) > 50 {
+		writeError(w, http.StatusBadRequest, "Zu viele Artikel im Warenkorb.")
 		return
 	}
 	vendorName := strings.TrimSpace(body.Vendor)
@@ -56,7 +64,7 @@ func (s *Server) handlePosCreateOrder(w http.ResponseWriter, r *http.Request) {
 	for _, item := range body.Items {
 		productID := strings.TrimSpace(item.ProductID)
 		qty, _ := intValue(item.Qty)
-		if productID == "" || qty <= 0 {
+		if productID == "" || qty <= 0 || qty > 100 {
 			continue
 		}
 		var variantID *string
@@ -125,14 +133,12 @@ func (s *Server) handlePosCreateOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	byID := make(map[string]model.Product, len(products))
-	titles := make([]string, 0, len(products))
 	for _, product := range products {
 		if !product.IsActive || product.Kind != "PRODUCT" || !product.PosVisible || product.SellerID != vendor.ID {
 			writeError(w, http.StatusBadRequest, `"`+product.Title+`" ist nicht mehr verfügbar.`)
 			return
 		}
 		byID[product.ID] = product
-		titles = append(titles, product.Title)
 	}
 
 	for _, item := range lines {
@@ -149,36 +155,36 @@ func (s *Server) handlePosCreateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	total := 0
+	totalQty := 0
 	for _, item := range lines {
 		product := byID[item.ProductID]
 		price := product.Price
 		if variant := variants.Find(product.Variants, stringOr(item.VariantID, "")); variant != nil {
 			price = variant.PriceCents
 		}
-		total += price * item.Qty
+		if price < 0 || item.Qty <= 0 || item.Qty > 100 {
+			writeError(w, http.StatusBadRequest, "Ungültige Menge.")
+			return
+		}
+		lineTotal := price * item.Qty
+		if lineTotal > 100000000 || total > 100000000-lineTotal {
+			writeError(w, http.StatusBadRequest, "Bestellsumme zu hoch.")
+			return
+		}
+		total += lineTotal
+		totalQty += item.Qty
+		if totalQty > 200 {
+			writeError(w, http.StatusBadRequest, "Zu viele Artikel im Warenkorb.")
+			return
+		}
 	}
 
 	groupID := randomUUID()
 	confirmToken := randomUUID()
 
-	sellerName := vendor.DisplayName
-	if vendor.SellerName != nil && *vendor.SellerName != "" {
-		sellerName = *vendor.SellerName
-	}
-
+	// Keine RBank-Session bei der Bestell-Erstellung erzeugen: die Session wird
+	// erst beim tatsaechlichen Zahlen (handlePosPay) angelegt.
 	rbankToken := ""
-	session, err := s.rbank.CreatePayment(r.Context(), rbank.CreatePaymentArgs{
-		Amount:      total,
-		Description: strings.Join(titles, ", ") + " – POS " + sellerName,
-		RedirectURL: s.cfg.AppURL + "/pos/" + sellerName + "?payed=1",
-		CancelURL:   s.cfg.AppURL + "/pos/" + sellerName + "?cancelled=1",
-		Metadata:    map[string]string{"posGroupId": groupID, "sellerId": vendor.ID, "pos": "1"},
-	})
-	if err != nil {
-		slog.Warn("rbank pos session vorab fehlgeschlagen", "err", err)
-	} else {
-		rbankToken = session.Token
-	}
 
 	maxNumber, err := s.store.MaxPosOrderNumber(r.Context(), vendor.ID)
 	if err != nil {
@@ -655,6 +661,10 @@ func (s *Server) handlePosPay(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "Bestellung nicht gefunden oder bereits abgeschlossen.")
 		return
 	}
+	if !s.posStaffAuthorized(r, stringOr(orders[0].SellerID, "")) {
+		writeError(w, http.StatusUnauthorized, "POS-Anmeldung erforderlich.")
+		return
+	}
 
 	total := 0
 	for _, order := range orders {
@@ -755,7 +765,24 @@ func (s *Server) handlePosCancel(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Bestellung fehlt.")
 		return
 	}
+	orders, err := s.store.GetGroupOrders(r.Context(), body.PosGroupID, body.PosConfirmToken, nil)
+	if err != nil || len(orders) == 0 {
+		writeError(w, http.StatusNotFound, "Bestellung nicht gefunden.")
+		return
+	}
+	if !s.posStaffAuthorized(r, stringOr(orders[0].SellerID, "")) {
+		writeError(w, http.StatusUnauthorized, "POS-Anmeldung erforderlich.")
+		return
+	}
 	updated, err := s.store.CancelGroup(r.Context(), body.PosGroupID, body.PosConfirmToken)
+	if err == nil {
+		// Beim Stornieren reservierte Gutscheinbetraege zurueckbuchen.
+		for _, order := range orders {
+			if order.Status == "PENDING" && order.GiftCardCodeUsed != nil && order.GiftCardDeduction != nil {
+				_ = s.store.RefundGiftCard(r.Context(), *order.GiftCardCodeUsed, *order.GiftCardDeduction)
+			}
+		}
+	}
 	if err != nil {
 		slog.Error("pos stornieren", "err", err)
 	}
@@ -773,6 +800,15 @@ func (s *Server) handlePosFulfill(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.PosGroupID == "" || body.PosConfirmToken == "" {
 		writeError(w, http.StatusBadRequest, "Bestellung fehlt.")
+		return
+	}
+	orders, err := s.store.GetGroupOrders(r.Context(), body.PosGroupID, body.PosConfirmToken, nil)
+	if err != nil || len(orders) == 0 {
+		writeError(w, http.StatusNotFound, "Bestellung nicht gefunden.")
+		return
+	}
+	if !s.posStaffAuthorized(r, stringOr(orders[0].SellerID, "")) {
+		writeError(w, http.StatusUnauthorized, "POS-Anmeldung erforderlich.")
 		return
 	}
 	updated, err := s.store.FulfillGroup(r.Context(), body.PosGroupID, body.PosConfirmToken)
@@ -809,6 +845,10 @@ func (s *Server) handlePosConfirm(w http.ResponseWriter, r *http.Request) {
 	orders, err := s.store.GetGroupOrders(r.Context(), body.PosGroupID, body.PosConfirmToken, nil)
 	if err != nil || len(orders) == 0 {
 		writeError(w, http.StatusNotFound, "Bestellung nicht gefunden.")
+		return
+	}
+	if !s.posStaffAuthorized(r, stringOr(orders[0].SellerID, "")) {
+		writeError(w, http.StatusUnauthorized, "POS-Anmeldung erforderlich.")
 		return
 	}
 
@@ -887,6 +927,10 @@ func (s *Server) handlePosGiftCard(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "Bestellung nicht gefunden oder bereits abgeschlossen.")
 		return
 	}
+	if !s.posStaffAuthorized(r, stringOr(orders[0].SellerID, "")) {
+		writeError(w, http.StatusUnauthorized, "POS-Anmeldung erforderlich.")
+		return
+	}
 
 	formatted := giftCardFormat(rawCode)
 	card, err := s.store.GetGiftCardByCode(r.Context(), formatted)
@@ -908,7 +952,13 @@ func (s *Server) handlePosGiftCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := s.store.DecrementGiftCard(r.Context(), formatted, deduction); err != nil {
+		writeError(w, http.StatusBadRequest, "Ungültiger oder aufgebrauchter Gutscheincode.")
+		return
+	}
+
 	remaining := deduction
+	applied := 0
 	for _, order := range orders {
 		take := order.AmountCents
 		if take > remaining {
@@ -929,7 +979,11 @@ func (s *Server) handlePosGiftCard(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := s.store.UpdateOrderTotals(r.Context(), order.ID, patch); err != nil {
 			slog.Error("pos gutschein anwenden", "err", err)
+			_ = s.store.RefundGiftCard(r.Context(), formatted, deduction-applied)
+			writeError(w, http.StatusInternalServerError, "Gutschein konnte nicht angewendet werden.")
+			return
 		}
+		applied += take
 		remaining -= take
 	}
 
@@ -954,6 +1008,10 @@ func (s *Server) handlePosAdminVerify(w http.ResponseWriter, r *http.Request) {
 	}
 	vendor := strings.TrimSpace(body.Vendor)
 	code := strings.TrimSpace(body.Code)
+	if vendor != "" && !s.adminVerifyLimiter.allow(clientIP(r)+":"+strings.ToLower(vendor), 10, 5*time.Minute) {
+		writeError(w, http.StatusTooManyRequests, "Zu viele Versuche. Bitte kurz warten.")
+		return
+	}
 	if vendor == "" || code == "" {
 		writeError(w, http.StatusBadRequest, "Verkäufer und Code fehlen.")
 		return
@@ -969,7 +1027,7 @@ func (s *Server) handlePosAdminVerify(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]bool{"valid": false})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]bool{"valid": safeEqual(hashAdminCode(code), settings.AdminCodeHash)})
+	writeJSON(w, http.StatusOK, map[string]bool{"valid": verifyAdminCode(code, settings.AdminCodeHash)})
 }
 
 var posAudioKeys = map[string]bool{

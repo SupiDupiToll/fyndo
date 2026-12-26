@@ -2,9 +2,11 @@ package api
 
 import (
 	"errors"
+	"html"
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/SupiDupiToll/fyndo/server/internal/format"
 	"github.com/SupiDupiToll/fyndo/server/internal/giftcard"
@@ -70,6 +72,10 @@ func (s *Server) handleGiftCardCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleGiftCardValidate(w http.ResponseWriter, r *http.Request) {
+	if !s.giftCardLimiter.allow(clientIP(r), 20, time.Minute) {
+		writeError(w, http.StatusTooManyRequests, "Zu viele Versuche. Bitte kurz warten.")
+		return
+	}
 	var body struct {
 		Code string `json:"code"`
 	}
@@ -171,7 +177,7 @@ func (s *Server) notifyGiftCardPurchased(r *http.Request, user *store.User, card
 
 	html := `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">` +
 		`<h2 style="margin:0 0 8px">Dein Geschenkgutschein</h2>` +
-		`<p style="color:#475569;line-height:1.6">Hallo ` + user.DisplayName + `,<br/><br/>` +
+		`<p style="color:#475569;line-height:1.6">Hallo ` + html.EscapeString(user.DisplayName) + `,<br/><br/>` +
 		`hier ist dein Gutschein-Code:<br/><br/>` +
 		`<strong style="font-size:24px;letter-spacing:4px;color:#0066FF">` + code + `</strong><br/><br/>` +
 		`Du kannst den Code beim Checkout eingeben, um ihn einzulösen.</p></div>`

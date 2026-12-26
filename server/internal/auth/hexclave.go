@@ -32,9 +32,11 @@ type Verifier struct {
 	jwksURL   string
 	client    *http.Client
 
-	mu        sync.RWMutex
-	keys      map[string]*ecdsa.PublicKey
-	fetchedAt time.Time
+	mu          sync.RWMutex
+	keys        map[string]*ecdsa.PublicKey
+	fetchedAt   time.Time
+	lastAttempt time.Time
+	refreshMu   sync.Mutex
 }
 
 type jwtHeader struct {
@@ -175,9 +177,23 @@ func (v *Verifier) key(kid string) (*ecdsa.PublicKey, error) {
 	v.mu.RLock()
 	key, ok := v.keys[kid]
 	stale := time.Since(v.fetchedAt) > time.Hour
+	lastAttempt := v.lastAttempt
 	v.mu.RUnlock()
 	if ok && !stale {
 		return key, nil
+	}
+
+	// Unbekannte kids und haeufige Fehlversuche duerfen keine JWKS-Abfrage
+	// pro Request ausloesen (Schutz vor Ressourcen-Erschoepfung).
+	cooldown := 30 * time.Second
+	if ok {
+		cooldown = 5 * time.Second
+	}
+	if !lastAttempt.IsZero() && time.Since(lastAttempt) < cooldown {
+		if ok {
+			return key, nil
+		}
+		return nil, fmt.Errorf("jwks-abfrage abgekuehlt fuer kid %q", kid)
 	}
 
 	if err := v.refresh(); err != nil {
@@ -197,6 +213,12 @@ func (v *Verifier) key(kid string) (*ecdsa.PublicKey, error) {
 }
 
 func (v *Verifier) refresh() error {
+	v.refreshMu.Lock()
+	defer v.refreshMu.Unlock()
+	v.mu.Lock()
+	v.lastAttempt = time.Now()
+	v.mu.Unlock()
+
 	response, err := v.client.Get(v.jwksURL)
 	if err != nil {
 		return fmt.Errorf("jwks: %w", err)

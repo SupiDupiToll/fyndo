@@ -155,6 +155,43 @@ func (s *Store) UpdateThirdPartyOrder(ctx context.Context, id string, patch map[
 	return order, err
 }
 
+var ErrOrderConflict = errors.New("order conflict")
+
+// PayThirdPartyOrderWithGiftCard debits the gift card and marks the order paid
+// in one database transaction, guarded against concurrent requests.
+func (s *Store) PayThirdPartyOrderWithGiftCard(ctx context.Context, orderID, userID, code string, deduction int) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	tag, err := tx.Exec(ctx, `
+		UPDATE "GiftCard" SET "remainingBalance" = "remainingBalance" - $2
+		WHERE code = $1 AND status = 'ACTIVE' AND "remainingBalance" >= $2`,
+		code, deduction)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrGiftCardUnavailable
+	}
+
+	tag, err = tx.Exec(ctx, `
+		UPDATE "ThirdPartyOrder"
+		SET status = 'ORDERED', "orderedAt" = now(), "giftCardCodeUsed" = $2,
+		    "giftCardDeduction" = $3, "updatedAt" = now()
+		WHERE id = $1 AND "userId" = $4 AND status = 'QUOTED'`,
+		orderID, code, deduction, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrOrderConflict
+	}
+	return tx.Commit(ctx)
+}
+
 // MarkThirdPartyOrderOrdered setzt QUOTED -> ORDERED (Completion-Flow).
 func (s *Store) MarkThirdPartyOrderOrdered(ctx context.Context, id, paymentToken string) (int, error) {
 	tag, err := s.pool.Exec(ctx, `

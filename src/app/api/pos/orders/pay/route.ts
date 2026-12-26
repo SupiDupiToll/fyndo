@@ -8,6 +8,7 @@ import {
 } from "@/lib/rbank";
 import { buildTippieUrl, POS_MIN_DIGITAL_PAYMENT_CENTS, POS_PAYMENT_METHODS, type PosPaymentMethod } from "@/lib/pos";
 import { formatEuro } from "@/lib/format";
+import { isPosStaffAuthorized } from "@/lib/pos-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,9 @@ export async function POST(request: NextRequest) {
 
   if (orders.length === 0) {
     return NextResponse.json({ error: "Bestellung nicht gefunden oder bereits abgeschlossen." }, { status: 404 });
+  }
+  if (!(await isPosStaffAuthorized(request, orders[0].product.seller.id))) {
+    return NextResponse.json({ error: "POS-Anmeldung erforderlich." }, { status: 401 });
   }
 
   const totalCents = orders.reduce((sum, o) => sum + o.amountCents, 0);

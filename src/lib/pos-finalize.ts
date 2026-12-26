@@ -35,15 +35,7 @@ export async function finalizePosGroup(
   for (const order of orders) {
     const deduction = order.giftCardDeduction ?? 0;
 
-    if (order.giftCardCodeUsed && deduction > 0) {
-      await prisma.giftCard
-        .update({
-          where: { code: order.giftCardCodeUsed },
-          data: { remainingBalance: { decrement: deduction } },
-        })
-        .catch((err) => console.error("POS GiftCard deduct failed:", err));
-    }
-
+    // Der Gutschein wurde beim Anwenden im POS bereits atomar abgebucht.
     const credit = method === "CASH" ? deduction : order.amountCents + deduction;
     if (credit > 0) {
       await prisma.user

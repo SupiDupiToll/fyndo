@@ -67,11 +67,33 @@ func (s *Store) ActivateGiftCard(ctx context.Context, id, code string) (int, err
 	return int(tag.RowsAffected()), nil
 }
 
+var ErrGiftCardUnavailable = errors.New("gift card unavailable")
+
+// DecrementGiftCard debit a gift card atomically and only when it is active and
+// has enough balance. Concurrent redemptions cannot drive the balance negative.
 func (s *Store) DecrementGiftCard(ctx context.Context, code string, cents int) error {
 	if cents <= 0 {
 		return nil
 	}
+	tag, err := s.pool.Exec(ctx,
+		`UPDATE "GiftCard" SET "remainingBalance" = "remainingBalance" - $2
+		 WHERE code = $1 AND status = 'ACTIVE' AND "remainingBalance" >= $2`, code, cents)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrGiftCardUnavailable
+	}
+	return nil
+}
+
+// RefundGiftCard restores a previously reserved/debited amount (for failed
+// checkouts or cancelled orders).
+func (s *Store) RefundGiftCard(ctx context.Context, code string, cents int) error {
+	if cents <= 0 {
+		return nil
+	}
 	_, err := s.pool.Exec(ctx,
-		`UPDATE "GiftCard" SET "remainingBalance" = "remainingBalance" - $2 WHERE code = $1`, code, cents)
+		`UPDATE "GiftCard" SET "remainingBalance" = "remainingBalance" + $2 WHERE code = $1`, code, cents)
 	return err
 }

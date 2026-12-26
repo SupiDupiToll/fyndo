@@ -1473,7 +1473,7 @@ function PosKioskInner({
       {debugOpen && (
         <PosDebugMenu
           vendorName={vendorName}
-          adminEnabled={settings.adminEnabled && settings.adminCodeHash !== ""}
+          		  adminEnabled={settings.adminEnabled}
           rbankCheckoutMode={rbankCheckoutMode}
           onRbankCheckoutModeChange={changeRbankCheckoutMode}
           onClose={() => setDebugOpen(false)}
