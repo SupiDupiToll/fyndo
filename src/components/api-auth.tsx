@@ -82,10 +82,18 @@ export function ApiAuth() {
       const headers = new Headers(
         init?.headers ?? (input instanceof Request ? input.headers : undefined),
       );
-      if (!headers.has("X-Hexclave-Access-Token")) {
-        const token = await resolveToken(app as TokenProvider);
-        if (token) headers.set("X-Hexclave-Access-Token", token);
-      }
+      			if (!headers.has("X-Hexclave-Access-Token")) {
+				const token = await resolveToken(app as TokenProvider);
+				if (token) headers.set("X-Hexclave-Access-Token", token);
+			}
+			if (!headers.has("X-POS-Admin-Code") && /\/api\/pos\/(orders|settings|groups|admin-verify)/.test(target)) {
+				try {
+					const adminCode = window.sessionStorage.getItem("fyndo-pos-admin-code");
+					if (adminCode) headers.set("X-POS-Admin-Code", adminCode);
+				} catch {
+					// sessionStorage nicht verfügbar
+				}
+			}
 
       if (target !== url) {
         return originalFetch(target, { ...init, headers });

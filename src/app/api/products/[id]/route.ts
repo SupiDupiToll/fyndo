@@ -111,8 +111,8 @@ export async function DELETE(
     return NextResponse.json({ error: "Nicht autorisiert" }, { status: 403 });
   }
 
-  await prisma.order.deleteMany({ where: { productId: id } });
-  await prisma.product.delete({ where: { id } });
+  // Produkt nur deaktivieren, damit Bestellungen anderer Kaeufer erhalten bleiben.
+  await prisma.product.update({ where: { id }, data: { isActive: false } });
 
   return NextResponse.json({ success: true });
 }

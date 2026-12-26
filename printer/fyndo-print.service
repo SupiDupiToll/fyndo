@@ -13,6 +13,7 @@ Environment=PRINTER_MODE=cups
 Environment=PRINTER_WIDTH=32
 Environment=CHARSET=ascii
 Environment=CUT_MODE=partial
+ExecStartPre=/bin/sh -c 'test -s .print-token || openssl rand -hex 24 > .print-token; chmod 600 .print-token'
 ExecStart=/usr/bin/python3 server.py
 Restart=on-failure
 RestartSec=3

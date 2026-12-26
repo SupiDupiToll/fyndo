@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { formatGiftCardCode } from "@/lib/gift-card";
+import { isPosStaffAuthorized } from "@/lib/pos-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export async function POST(request: NextRequest) {
 
   const orders = await prisma.order.findMany({
     where: { posGroupId, posConfirmToken, status: "PENDING" },
+    include: { product: { select: { sellerId: true } } },
   });
 
   if (orders.length === 0) {
@@ -32,6 +34,9 @@ export async function POST(request: NextRequest) {
       { error: "Bestellung nicht gefunden oder bereits abgeschlossen." },
       { status: 404 },
     );
+  }
+  if (!(await isPosStaffAuthorized(request, orders[0].product.sellerId))) {
+    return NextResponse.json({ error: "POS-Anmeldung erforderlich." }, { status: 401 });
   }
 
   const formattedCode = formatGiftCardCode(rawCode);
@@ -57,19 +62,40 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const reserved = await prisma.giftCard.updateMany({
+    where: {
+      code: formattedCode,
+      status: "ACTIVE",
+      remainingBalance: { gte: deduction },
+    },
+    data: { remainingBalance: { decrement: deduction } },
+  });
+  if (reserved.count !== 1) {
+    return NextResponse.json({ error: "Ungültiger oder aufgebrauchter Gutscheincode." }, { status: 400 });
+  }
+
   let remaining = deduction;
-  for (const order of orders) {
-    const take = Math.min(order.amountCents, remaining);
-    if (take <= 0) continue;
-    await prisma.order.update({
-      where: { id: order.id },
-      data: {
-        amountCents: order.amountCents - take,
-        giftCardDeduction: (order.giftCardDeduction ?? 0) + take,
-        giftCardCodeUsed: formattedCode,
-      },
-    });
-    remaining -= take;
+  let applied = 0;
+  try {
+    for (const order of orders) {
+      const take = Math.min(order.amountCents, remaining);
+      if (take <= 0) continue;
+      await prisma.order.update({
+        where: { id: order.id },
+        data: {
+          amountCents: order.amountCents - take,
+          giftCardDeduction: (order.giftCardDeduction ?? 0) + take,
+          giftCardCodeUsed: formattedCode,
+        },
+      });
+      applied += take;
+      remaining -= take;
+    }
+  } catch {
+    await prisma.giftCard
+      .update({ where: { code: formattedCode }, data: { remainingBalance: { increment: deduction - applied } } })
+      .catch(() => undefined);
+    return NextResponse.json({ error: "Gutschein konnte nicht angewendet werden." }, { status: 500 });
   }
 
   return NextResponse.json({

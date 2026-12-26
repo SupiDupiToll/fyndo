@@ -670,7 +670,11 @@ def render_receipt(payload: dict | None = None) -> bytes:
       note, width, charset, lang ("de" | "zh"), copies
     """
     payload = payload or {}
-    width = int(payload.get("width") or WIDTH) or WIDTH
+    try:
+        width = int(payload.get("width") or WIDTH) or WIDTH
+    except (TypeError, ValueError):
+        width = WIDTH
+    width = max(16, min(96, width))
     lang = receipt_lang(payload)
     labels = RECEIPT_LABELS[lang]
     cs = _pick_charset(payload)
@@ -847,7 +851,11 @@ def render_blocks(payload: dict | None = None) -> bytes:
       raw     {text}
     """
     payload = payload or {}
-    width = int(payload.get("width") or WIDTH) or WIDTH
+    try:
+        width = int(payload.get("width") or WIDTH) or WIDTH
+    except (TypeError, ValueError):
+        width = WIDTH
+    width = max(16, min(96, width))
     cs = _pick_charset(payload)
     blocks = payload.get("blocks") if isinstance(payload.get("blocks"), list) else []
     p = EscPos(width, cs)
@@ -1215,9 +1223,9 @@ CORS_HEADERS = {
 
 
 def _token_ok(handler) -> bool:
-    """Optionales Token prüfen (Header, ?token= oder erstes Pfadsegment)."""
+    """Token prüfen (Header, ?token= oder erstes Pfadsegment); ohne Token sperren."""
     if not PRINTER_TOKEN:
-        return True
+        return False
     supplied = handler.headers.get("X-Print-Token") or ""
     if not supplied:
         qs = parse_qs(urlparse(handler.path).query)
@@ -1342,6 +1350,9 @@ class Handler(BaseHTTPRequestHandler):
             if not data:
                 self._send(400, {"ok": False, "error": "Parameter 'data' fehlt."})
                 return
+            if data.startswith("-"):
+                self._send(400, {"ok": False, "error": "Ungültiger QR-Inhalt."})
+                return
             try:
                 size = int((qs.get("size") or ["4"])[0])
             except ValueError:
@@ -1349,7 +1360,7 @@ class Handler(BaseHTTPRequestHandler):
             size = max(1, min(16, size))
             try:
                 proc = subprocess.run(
-                    [QRENCODE_BIN, "-o", "-", "-t", "PNG", "-s", str(size), "-m", "2", data],
+                    [QRENCODE_BIN, "-o", "-", "-t", "PNG", "-s", str(size), "-m", "2", "--", data],
                     capture_output=True, timeout=10,
                 )
             except FileNotFoundError:
@@ -1486,6 +1497,14 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    global HOST
+    if not PRINTER_TOKEN:
+        # Fail closed: ohne Token sind alle geschützten Endpunkte gesperrt.
+        # Zusätzlich nur lokal binden, solange kein Token konfiguriert ist.
+        if HOST not in ("127.0.0.1", "::1", "localhost"):
+            HOST = "127.0.0.1"
+        print("[fyndo-print] WARNUNG: PRINTER_TOKEN fehlt – geschützte Endpunkte sind gesperrt; "
+              "starte über start.sh, um ein Token zu erzeugen.", file=sys.stderr)
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     scheme = "http"
     if HTTPS:

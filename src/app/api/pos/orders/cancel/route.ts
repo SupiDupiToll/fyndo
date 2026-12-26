@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { isPosStaffAuthorized } from "@/lib/pos-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,17 @@ export async function POST(request: NextRequest) {
 
   if (!posGroupId || !posConfirmToken) {
     return NextResponse.json({ error: "Bestellung fehlt." }, { status: 400 });
+  }
+
+  const orders = await prisma.order.findMany({
+    where: { posGroupId, posConfirmToken },
+    include: { product: { select: { sellerId: true } } },
+  });
+  if (orders.length === 0) {
+    return NextResponse.json({ error: "Bestellung nicht gefunden." }, { status: 404 });
+  }
+  if (!(await isPosStaffAuthorized(request, orders[0].product.sellerId))) {
+    return NextResponse.json({ error: "POS-Anmeldung erforderlich." }, { status: 401 });
   }
 
   const updated = await prisma.order.updateMany({

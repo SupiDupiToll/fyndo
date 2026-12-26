@@ -24,6 +24,12 @@ type Server struct {
 	hex      *hexclave.Client
 	notify   *notify.Client
 	audioDir string
+
+	adminVerifyLimiter  *rateLimiter
+	giftCardLimiter     *rateLimiter
+	posOrderLimiter     *rateLimiter
+	previewLimiter      *rateLimiter
+	rabattDetailLimiter *rateLimiter
 }
 
 func New(cfg config.Config, st *store.Store, verifier *auth.Verifier) http.Handler {
@@ -41,6 +47,12 @@ func New(cfg config.Config, st *store.Store, verifier *auth.Verifier) http.Handl
 		hex:      hexclave.New(cfg.HexclaveProjectID, cfg.HexclaveSecretKey),
 		notify:   notify.New(cfg.NtfyWebhookURL),
 		audioDir: cfg.PosAudioDir,
+
+		adminVerifyLimiter:  newRateLimiter(),
+		giftCardLimiter:     newRateLimiter(),
+		posOrderLimiter:     newRateLimiter(),
+		previewLimiter:      newRateLimiter(),
+		rabattDetailLimiter: newRateLimiter(),
 	}
 
 	mux := http.NewServeMux()

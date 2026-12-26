@@ -2,20 +2,26 @@ package api
 
 import (
 	"bytes"
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/SupiDupiToll/fyndo/server/internal/format"
 	"github.com/SupiDupiToll/fyndo/server/internal/model"
+	"github.com/SupiDupiToll/fyndo/server/internal/possettings"
 	"github.com/SupiDupiToll/fyndo/server/internal/store"
 )
 
@@ -105,10 +111,75 @@ func (s *Server) isDemoUser(user *store.User) bool {
 	return strings.HasSuffix(local, "-demo") || domain == s.cfg.DemoEmailDomain
 }
 
-// hashAdminCode bildet src/lib/admin-code.ts nach (Pepper + SHA-256).
-func hashAdminCode(input string) string {
+const adminCodeIterations = 120000
+
+// hashAdminCodeLegacy ist das alte Format (Pepper + SHA-256) und wird nur noch
+// zur Pruefung bestehender Hashes verwendet.
+func hashAdminCodeLegacy(input string) string {
 	sum := sha256.Sum256([]byte("fyndo::pos::admin::v1::" + input))
 	return hex.EncodeToString(sum[:])
+}
+
+func pbkdf2SHA256(password, salt []byte, iterations, keyLen int) []byte {
+	blocks := (keyLen + sha256.Size - 1) / sha256.Size
+	out := make([]byte, 0, blocks*sha256.Size)
+	for block := 1; block <= blocks; block++ {
+		mac := hmac.New(sha256.New, password)
+		mac.Write(salt)
+		mac.Write([]byte{byte(block >> 24), byte(block >> 16), byte(block >> 8), byte(block)})
+		u := mac.Sum(nil)
+		t := make([]byte, len(u))
+		copy(t, u)
+		for i := 1; i < iterations; i++ {
+			mac.Reset()
+			mac.Write(u)
+			u = mac.Sum(nil)
+			for j := range t {
+				t[j] ^= u[j]
+			}
+		}
+		out = append(out, t...)
+	}
+	return out[:keyLen]
+}
+
+// hashAdminCode erzeugt einen gesalzenen PBKDF2-Hash des POS-Admin-Codes.
+func hashAdminCode(input string) string {
+	salt := make([]byte, 16)
+	if _, err := rand.Read(salt); err != nil {
+		panic("zufallsquelle nicht verfuegbar: " + err.Error())
+	}
+	derived := pbkdf2SHA256([]byte(input), salt, adminCodeIterations, 32)
+	return fmt.Sprintf("pbkdf2-sha256$%d$%s$%s", adminCodeIterations, hex.EncodeToString(salt), hex.EncodeToString(derived))
+}
+
+// verifyAdminCode prueft sowohl neue PBKDF2-Hashes als auch alte Legacy-Hashes.
+func verifyAdminCode(input, stored string) bool {
+	if strings.HasPrefix(stored, "pbkdf2-sha256$") {
+		parts := strings.Split(stored, "$")
+		if len(parts) != 4 {
+			return false
+		}
+		iterations, err := strconv.Atoi(parts[1])
+		if err != nil || iterations < 10000 || iterations > 2000000 {
+			return false
+		}
+		salt, err := hex.DecodeString(parts[2])
+		if err != nil {
+			return false
+		}
+		derived := pbkdf2SHA256([]byte(input), salt, iterations, 32)
+		return subtle.ConstantTimeCompare(derived, mustHex(parts[3])) == 1
+	}
+	return safeEqual(hashAdminCodeLegacy(input), stored)
+}
+
+func mustHex(value string) []byte {
+	decoded, err := hex.DecodeString(value)
+	if err != nil {
+		return nil
+	}
+	return decoded
 }
 
 func safeEqual(a, b string) bool {
@@ -116,6 +187,75 @@ func safeEqual(a, b string) bool {
 		return false
 	}
 	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
+}
+
+// rateLimiter ist ein einfacher In-Memory-Limiter pro Schluessel (IP, Vendor).
+type rateLimiter struct {
+	mu   sync.Mutex
+	hits map[string][]time.Time
+}
+
+func newRateLimiter() *rateLimiter {
+	return &rateLimiter{hits: make(map[string][]time.Time)}
+}
+
+func (l *rateLimiter) allow(key string, limit int, window time.Duration) bool {
+	now := time.Now()
+	cutoff := now.Add(-window)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	recent := l.hits[key][:0]
+	for _, stamp := range l.hits[key] {
+		if stamp.After(cutoff) {
+			recent = append(recent, stamp)
+		}
+	}
+	if len(recent) >= limit {
+		l.hits[key] = recent
+		return false
+	}
+	l.hits[key] = append(recent, now)
+	if len(l.hits) > 10000 {
+		for k := range l.hits {
+			if k != key {
+				delete(l.hits, k)
+				break
+			}
+		}
+	}
+	return true
+}
+
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err == nil && host != "" {
+		return host
+	}
+	return strings.TrimSpace(r.RemoteAddr)
+}
+
+// posStaffAuthorized akzeptiert eine angemeldete Verkaeufer-Sitzung oder den
+// korrekten POS-Admin-Code im Header X-POS-Admin-Code (vom entsperrten Kiosk).
+func (s *Server) posStaffAuthorized(r *http.Request, sellerID string) bool {
+	user := s.currentUser(r)
+	if user != nil && (user.Role == "SUPER_ADMIN" || user.Role == "SELLER") {
+		if user.Role == "SUPER_ADMIN" || user.ID == sellerID {
+			return true
+		}
+	}
+	code := strings.TrimSpace(r.Header.Get("X-POS-Admin-Code"))
+	if code == "" || sellerID == "" {
+		return false
+	}
+	seller, err := s.store.GetUser(r.Context(), sellerID)
+	if err != nil {
+		return false
+	}
+	settings := possettings.Parse(rawJSON(seller.PosSettings))
+	if !settings.AdminEnabled || settings.AdminCodeHash == "" {
+		return false
+	}
+	return verifyAdminCode(code, settings.AdminCodeHash)
 }
 
 func euro(cents int) string { return format.Euro(cents) }

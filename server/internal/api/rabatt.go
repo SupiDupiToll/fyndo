@@ -113,6 +113,16 @@ func (c *rabattCache) detail(id int) (merchantDetail, error) {
 	}
 
 	c.mu.Lock()
+	if len(c.details) >= 256 {
+		var oldestKey int
+		var oldest time.Time
+		for key, entry := range c.details {
+			if oldest.IsZero() || entry.fetchedAt.Before(oldest) {
+				oldestKey, oldest = key, entry.fetchedAt
+			}
+		}
+		delete(c.details, oldestKey)
+	}
 	c.details[id] = cachedDetail{data: detail, fetchedAt: time.Now()}
 	c.mu.Unlock()
 	return detail, nil
@@ -219,6 +229,10 @@ func (s *Server) handleMerchants(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleMerchantDetail(w http.ResponseWriter, r *http.Request) {
+	if !s.rabattDetailLimiter.allow(clientIP(r), 60, time.Minute) {
+		writeError(w, http.StatusTooManyRequests, "Zu viele Anfragen. Bitte kurz warten.")
+		return
+	}
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "Ungültige Merchant-ID.")

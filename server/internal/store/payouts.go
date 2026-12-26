@@ -63,7 +63,7 @@ func (s *Store) CompletePayout(ctx context.Context, payoutID, sellerID, rbankPay
 		WITH payout AS (
 			UPDATE "Payout"
 			SET status = 'COMPLETED', "rbankPayoutId" = $2, error = NULL, "completedAt" = now()
-			WHERE id = $1
+			WHERE id = $1 AND status = 'PENDING'
 			RETURNING "amountCents", "feeCents"
 		)
 		UPDATE "User"

@@ -19,10 +19,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Demo-Nutzer duerfen nichts bestellen." }, { status: 403 });
     }
 
-    const body = (await request.json()) as { items: { productId: string; amountCents: number }[] };
+    const body = (await request.json()) as { items: { productId: string; amountCents?: number }[] };
     const items = body.items ?? [];
 
-    if (items.length === 0) {
+    if (items.length === 0 || items.length > 100) {
       return NextResponse.json({ error: "Keine Artikel zum Bezahlen." }, { status: 400 });
     }
 
@@ -34,10 +34,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Einige Produkte wurden nicht gefunden." }, { status: 404 });
     }
 
-    for (const p of products) {
-      if (!p.isActive || p.posOnly) {
-        return NextResponse.json({ error: `"${p.title}" ist nicht mehr verfuegbar.` }, { status: 400 });
+    const productById = new Map(products.map((p) => [p.id, p]));
+    const resolvedItems: { productId: string; amountCents: number }[] = [];
+    let totalCents = 0;
+    for (const item of items) {
+      const product = productById.get(item.productId);
+      if (!product || !product.isActive || product.posOnly || product.kind !== "PRODUCT") {
+        return NextResponse.json({ error: `"${product?.title ?? item.productId}" ist nicht mehr verfuegbar.` }, { status: 400 });
       }
+      const expected = product.price;
+      if (item.amountCents !== undefined && item.amountCents !== expected) {
+        return NextResponse.json({ error: "Produktpreis stimmt nicht." }, { status: 400 });
+      }
+      if (expected <= 0 || totalCents > 100000000 - expected) {
+        return NextResponse.json({ error: "Ungueltiger Betrag." }, { status: 400 });
+      }
+      totalCents += expected;
+      resolvedItems.push({ productId: product.id, amountCents: expected });
     }
 
     const description = products.map((p) => p.title).join(", ");
@@ -52,7 +65,7 @@ export async function POST(request: NextRequest) {
         "status", "createdAt", "updatedAt"
       )
       VALUES ${Prisma.join(
-        items.map(
+        resolvedItems.map(
           (item) => Prisma.sql`(
             ${randomUUID()},
             ${user.id},
@@ -69,14 +82,14 @@ export async function POST(request: NextRequest) {
       RETURNING "id", "amountCents"
     `;
 
-    const totalCents = orders.reduce((sum, o) => sum + o.amountCents, 0);
+    const persistedTotal = orders.reduce((sum, o) => sum + o.amountCents, 0);
 
     const orderIds = orders.map((o) => o.id).sort().join(",");
     const redirectUrl = `${configuredRedirectBase}?orderIds=${encodeURIComponent(orderIds)}`;
     const cancelUrl = configuredCancelUrl;
 
     const session = await createRbankPayment({
-      amount: totalCents,
+      amount: persistedTotal,
       description: `${description} - ${user.displayName}`,
       redirectUrl,
       cancelUrl,

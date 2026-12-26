@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { formatGiftCardCode } from "@/lib/gift-card";
+import { allowRateLimit, clientIp } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
+    if (!allowRateLimit(`gift-card-validate:${clientIp(request)}`, 20, 60_000)) {
+      return NextResponse.json({ error: "Zu viele Versuche. Bitte kurz warten." }, { status: 429 });
+    }
     const body = (await request.json()) as { code?: string };
     const rawCode = body.code?.trim() ?? "";
 

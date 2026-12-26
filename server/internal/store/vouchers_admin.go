@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/SupiDupiToll/fyndo/server/internal/model"
 	"github.com/jackc/pgx/v5"
@@ -51,6 +52,80 @@ func (s *Store) ActivationCodeExists(ctx context.Context, code string) (bool, er
 	var exists bool
 	err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM "ShippingVoucherActivation" WHERE code = $1)`, code).Scan(&exists)
 	return exists, err
+}
+
+var ErrVoucherExpired = errors.New("voucher expired")
+
+// ActivateVoucherAtomic locks the voucher row and checks all limits inside one
+// transaction, so concurrent requests cannot exceed maxUses or perUserLimit.
+func (s *Store) ActivateVoucherAtomic(ctx context.Context, voucherID, userID, code string) (model.Activation, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return model.Activation{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	var isActive bool
+	var maxUses *int
+	var perUserLimit int
+	var validUntil *time.Time
+	err = tx.QueryRow(ctx, `
+		SELECT "isActive", "maxUses", "perUserLimit", "validUntil"
+		FROM "ShippingVoucher" WHERE id = $1 FOR UPDATE`, voucherID).
+		Scan(&isActive, &maxUses, &perUserLimit, &validUntil)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Activation{}, ErrNotFound
+	}
+	if err != nil {
+		return model.Activation{}, err
+	}
+	if !isActive {
+		return model.Activation{}, ErrNotFound
+	}
+	if validUntil != nil && validUntil.Before(time.Now()) {
+		return model.Activation{}, ErrVoucherExpired
+	}
+	if maxUses != nil {
+		var total int
+		if err := tx.QueryRow(ctx, `
+			SELECT count(*)::int FROM "ShippingVoucherActivation"
+			WHERE "voucherId" = $1 AND status <> 'CANCELLED'`, voucherID).Scan(&total); err != nil {
+			return model.Activation{}, err
+		}
+		if total >= *maxUses {
+			return model.Activation{}, ErrVoucherUnavailable
+		}
+	}
+	if perUserLimit > 0 {
+		var mine int
+		if err := tx.QueryRow(ctx, `
+			SELECT count(*)::int FROM "ShippingVoucherActivation"
+			WHERE "voucherId" = $1 AND "userId" = $2 AND status = 'ACTIVE'`, voucherID, userID).Scan(&mine); err != nil {
+			return model.Activation{}, err
+		}
+		if mine >= perUserLimit {
+			return model.Activation{}, ErrVoucherUnavailable
+		}
+	}
+
+	rows, err := tx.Query(ctx, `
+		INSERT INTO "ShippingVoucherActivation" (id, "voucherId", "userId", code)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id, "voucherId" AS voucher_id, "userId" AS user_id, code, status,
+		          "activatedAt" AS activated_at, "usedAt" AS used_at, "createdAt" AS created_at`,
+		newID(), voucherID, userID, code)
+	if err != nil {
+		return model.Activation{}, err
+	}
+	activation, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByNameLax[model.Activation])
+	rows.Close()
+	if err != nil {
+		return model.Activation{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return model.Activation{}, err
+	}
+	return activation, nil
 }
 
 func (s *Store) CreateActivation(ctx context.Context, voucherID, userID, code string) (model.Activation, error) {

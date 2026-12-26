@@ -164,7 +164,7 @@ und überschreiben die Server-Standardwerte.
 | `HTTPS`          | aus             | `1` = TLS aktivieren (nötig für POS über `https://`)      |
 | `SSL_CERT`       | auto            | Zertifikat (PEM); sonst selbstsigniert in `printer/certs/` |
 | `SSL_KEY`        | auto            | Privater Schlüssel zum Zertifikat                         |
-| `PRINTER_TOKEN`  | leer            | Optionales Token; erlaubt als `X-Print-Token`-Header, `?token=` **oder** erstes Pfadsegment (`/<token>/print`) |
+| `PRINTER_TOKEN`  | leer            | Zugriffstoken (fail-closed: ohne Token werden Anfragen abgelehnt und der Server bindet nur an `127.0.0.1`); erlaubt als `X-Print-Token`-Header, `?token=` **oder** erstes Pfadsegment (`/<token>/print`) |
 | `PRINTER_NAME`   | `Bondrucker`    | CUPS-Queue-Name                                           |
 | `PRINTER_MODE`   | `cups`          | `cups` (lp -o raw) oder `device` (direkt schreiben)       |
 | `PRINTER_DEVICE` | `/dev/usb/lp0`  | Nur bei `PRINTER_MODE=device`; `auto` erkennt USB/Bluetooth automatisch |

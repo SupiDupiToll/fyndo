@@ -63,9 +63,37 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     code = generateCode();
   }
 
-  const activation = await prisma.shippingVoucherActivation.create({
-    data: { voucherId: voucher.id, userId: user.id, code },
-  });
+  const created = await prisma.$queryRaw<
+    { id: string; voucherId: string; userId: string; code: string; status: string; activatedAt: Date }[]
+  >`
+    WITH locked AS (
+      UPDATE "ShippingVoucher" SET "updatedAt" = now() WHERE id = ${voucher.id}
+      RETURNING id, "isActive", "maxUses", "perUserLimit", "validUntil"
+    ), inserted AS (
+      INSERT INTO "ShippingVoucherActivation" (id, "voucherId", "userId", code, status, "activatedAt", "createdAt")
+      SELECT ${crypto.randomUUID()}, locked.id, ${user.id}, ${code}, 'ACTIVE', now(), now()
+      FROM locked
+      WHERE locked."isActive"
+        AND (locked."validUntil" IS NULL OR locked."validUntil" >= now())
+        AND (locked."maxUses" IS NULL OR (
+          SELECT count(*) FROM "ShippingVoucherActivation" a
+          WHERE a."voucherId" = locked.id AND a.status <> 'CANCELLED'
+        ) < locked."maxUses")
+        AND (locked."perUserLimit" <= 0 OR (
+          SELECT count(*) FROM "ShippingVoucherActivation" a
+          WHERE a."voucherId" = locked.id AND a."userId" = ${user.id} AND a.status = 'ACTIVE'
+        ) < locked."perUserLimit")
+      RETURNING id, "voucherId", "userId", code, status, "activatedAt"
+    )
+    SELECT * FROM inserted
+  `;
 
-  return NextResponse.json(activation, { status: 201 });
+  if (!created[0]) {
+    return NextResponse.json(
+      { error: "Dieser Gutschein ist leider schon vergriffen oder du hast bereits einen aktiven Code." },
+      { status: 409 },
+    );
+  }
+
+  return NextResponse.json(created[0], { status: 201 });
 }

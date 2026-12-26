@@ -103,10 +103,15 @@ export function PosDebugMenu({
     setChecking(true);
     const ok = await verify(code);
     setChecking(false);
-    if (ok) {
-      setUnlocked(true);
-      setCode("");
-    } else {
+    		if (ok) {
+			setUnlocked(true);
+			try {
+				window.sessionStorage.setItem("fyndo-pos-admin-code", code);
+			} catch {
+				// sessionStorage nicht verfügbar
+			}
+			setCode("");
+		} else {
       setError("Falscher Code.");
     }
   }

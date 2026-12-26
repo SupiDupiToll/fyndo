@@ -139,12 +139,14 @@ func (s *Server) handlePosBootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	settings := possettings.Parse(rawJSON(vendor.PosSettings))
+	// Der Admin-Code-Hash ist ein Geheimnis-Verifier und darf nie an den
+	// oeffentlichen Kiosk ausgeliefert werden.
+	settings.AdminCodeHash = ""
 	writeJSON(w, http.StatusOK, map[string]any{
 		"vendor": map[string]any{
 			"id":          vendor.ID,
 			"displayName": vendor.DisplayName,
 			"sellerName":  vendor.SellerName,
-			"email":       vendor.Email,
 		},
 		"products": products,
 		"settings": settings,

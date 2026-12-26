@@ -35,6 +35,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Ungueltige Eingabedaten." }, { status: 400 });
   }
 
+  	  let reservedGiftCardCode: string | null = null;
+  let reservedGiftCardDeduction = 0;
+  let giftCardCommitted = false;
+
   try {
     const user = await requireUser();
 
@@ -46,7 +50,7 @@ export async function POST(request: NextRequest) {
       where: { id: productId },
     });
 
-    if (!product || !product.isActive) {
+    if (!product || !product.isActive || product.posOnly) {
       return NextResponse.json({ error: "Produkt nicht gefunden." }, { status: 404 });
     }
 
@@ -105,6 +109,19 @@ export async function POST(request: NextRequest) {
       }
 
       giftCardDeduction = Math.min(gc.remainingBalance, basePaymentAmount);
+      const reserved = await prisma.giftCard.updateMany({
+        where: {
+          code: formattedCode,
+          status: "ACTIVE",
+          remainingBalance: { gte: giftCardDeduction },
+        },
+        data: { remainingBalance: { decrement: giftCardDeduction } },
+      });
+      if (reserved.count !== 1) {
+        return NextResponse.json({ error: "Ungültiger oder aufgebrauchter Gutscheincode." }, { status: 400 });
+      }
+      reservedGiftCardCode = formattedCode;
+      reservedGiftCardDeduction = giftCardDeduction;
       basePaymentAmount -= giftCardDeduction;
     }
 
@@ -126,12 +143,7 @@ export async function POST(request: NextRequest) {
         data: { ...orderData, status: "PAID" },
       });
 
-      if (giftCardDeduction > 0 && order.giftCardCodeUsed) {
-        await prisma.giftCard.update({
-          where: { code: order.giftCardCodeUsed },
-          data: { remainingBalance: { decrement: giftCardDeduction } },
-        });
-      }
+      giftCardCommitted = true;
 
       await prisma.user.update({
         where: { id: product.sellerId },
@@ -143,15 +155,17 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const pendingOrder = await prisma.order.findFirst({
-      where: {
-        userId: user.id,
-        productId: product.id,
-        status: "PENDING",
-        amountCents: basePaymentAmount,
-        variantId: selectedVariant?.id ?? null,
-      },
-    });
+    const pendingOrder = giftCardDeduction > 0
+      ? null
+      : await prisma.order.findFirst({
+          where: {
+            userId: user.id,
+            productId: product.id,
+            status: "PENDING",
+            amountCents: basePaymentAmount,
+            variantId: selectedVariant?.id ?? null,
+          },
+        });
 
     const order = pendingOrder ?? await prisma.order.create({
       data: { ...orderData, status: "PENDING" },
@@ -180,9 +194,18 @@ export async function POST(request: NextRequest) {
       where: { id: order.id },
       data: { paymentToken: session.token },
     });
+    giftCardCommitted = true;
 
     return NextResponse.json({ paymentUrl: session.paymentUrl });
   } catch (error) {
+    if (reservedGiftCardCode && !giftCardCommitted && reservedGiftCardDeduction > 0) {
+      await prisma.giftCard
+        .update({
+          where: { code: reservedGiftCardCode },
+          data: { remainingBalance: { increment: reservedGiftCardDeduction } },
+        })
+        .catch(() => undefined);
+    }
     if (error instanceof Error && error.message === "UNAUTHORIZED") {
       return NextResponse.json({ error: "Bitte zuerst einloggen." }, { status: 401 });
     }

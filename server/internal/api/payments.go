@@ -17,12 +17,7 @@ func (s *Server) afterOrderPaid(r *http.Request, order model.Order) {
 	_ = s.notify.OrderPaid(ctx, order.BuyerEmail, stringOr(order.ProductTitle, ""),
 		order.AmountCents, order.VoucherFaceValueCents, order.SellerName)
 
-	if order.GiftCardCodeUsed != nil && order.GiftCardDeduction != nil {
-		if err := s.store.DecrementGiftCard(ctx, *order.GiftCardCodeUsed, *order.GiftCardDeduction); err != nil {
-			slog.Warn("gutschein abbuchen", "err", err)
-		}
-	}
-
+	// Der Gutschein wurde bereits beim Checkout atomar abgebucht.
 	if order.SellerID != nil {
 		credit := order.AmountCents
 		if order.GiftCardDeduction != nil {
@@ -70,11 +65,7 @@ func (s *Server) finalizePosGroup(r *http.Request, groupID, confirmToken, method
 		if order.GiftCardDeduction != nil {
 			deduction = *order.GiftCardDeduction
 		}
-		if order.GiftCardCodeUsed != nil && deduction > 0 {
-			if err := s.store.DecrementGiftCard(ctx, *order.GiftCardCodeUsed, deduction); err != nil {
-				slog.Warn("pos gutschein abbuchen", "err", err)
-			}
-		}
+		// Der Gutschein wurde beim Anwenden im POS atomar abgebucht.
 		credit := order.AmountCents + deduction
 		if method == "CASH" {
 			credit = deduction

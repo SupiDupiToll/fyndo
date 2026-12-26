@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"html"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -91,8 +92,8 @@ func (s *Server) handleCreateThirdPartyOrder(w http.ResponseWriter, r *http.Requ
 	}
 
 	parsed, err := url.Parse(strings.TrimSpace(body.ProductURL))
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "Ungueltige URL.")
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
+		writeError(w, http.StatusBadRequest, "Ungueltige URL. Nur http und https sind erlaubt.")
 		return
 	}
 
@@ -270,17 +271,14 @@ func (s *Server) handlePayThirdPartyOrder(w http.ResponseWriter, r *http.Request
 	paymentAmount := *order.AmountCents - giftCardDeduction
 
 	if paymentAmount <= 0 {
-		patch := map[string]any{
-			"status":            "ORDERED",
-			"orderedAt":         time.Now().UTC(),
-			"giftCardCodeUsed":  giftCardUsed,
-			"giftCardDeduction": giftCardDeduction,
-		}
-		if _, err := s.store.UpdateThirdPartyOrder(r.Context(), order.ID, patch); err != nil {
-			slog.Error("drittshop bezahlt setzen", "err", err)
-		}
 		if giftCardUsed != nil && giftCardDeduction > 0 {
-			_ = s.store.DecrementGiftCard(r.Context(), *giftCardUsed, giftCardDeduction)
+			if err := s.store.PayThirdPartyOrderWithGiftCard(r.Context(), order.ID, user.ID, *giftCardUsed, giftCardDeduction); err != nil {
+				writeError(w, http.StatusConflict, "Gutschein konnte nicht eingelöst werden oder die Bestellung wurde bereits bearbeitet.")
+				return
+			}
+		} else {
+			writeError(w, http.StatusBadRequest, "Kein Gutscheinformular.")
+			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"paid": true, "message": "Mit Gutschein bezahlt."})
 		return
@@ -403,13 +401,13 @@ func (s *Server) sendThirdPartyStatusEmail(r *http.Request, order model.ThirdPar
 	type message struct{ subject, body string }
 	messages := map[string]message{
 		"QUOTED": {"Preis für deine Concierge-Bestellung steht fest",
-			"für deine Anfrage bei <strong>" + order.ShopName + "</strong> wurde ein Preis festgelegt: <strong>" + priceLabel(amountCents) + "</strong>.<br/><br/>Gehe zu deinen Bestellungen, um zu bezahlen."},
+			"für deine Anfrage bei <strong>" + html.EscapeString(order.ShopName) + "</strong> wurde ein Preis festgelegt: <strong>" + priceLabel(amountCents) + "</strong>.<br/><br/>Gehe zu deinen Bestellungen, um zu bezahlen."},
 		"ORDERED": {"Deine Concierge-Bestellung wurde ausgelöst",
-			"deine Bestellung bei <strong>" + order.ShopName + "</strong> wurde vom Team bestellt. Du bekommst Bescheid, sobald sie da ist."},
+			"deine Bestellung bei <strong>" + html.EscapeString(order.ShopName) + "</strong> wurde vom Team bestellt. Du bekommst Bescheid, sobald sie da ist."},
 		"DONE": {"Deine Concierge-Bestellung ist da",
-			"deine Bestellung bei <strong>" + order.ShopName + "</strong> ist eingetroffen und kann abgeholt werden."},
+			"deine Bestellung bei <strong>" + html.EscapeString(order.ShopName) + "</strong> ist eingetroffen und kann abgeholt werden."},
 		"CANCELLED": {"Concierge-Bestellung storniert",
-			"deine Anfrage bei <strong>" + order.ShopName + "</strong> wurde storniert."},
+			"deine Anfrage bei <strong>" + html.EscapeString(order.ShopName) + "</strong> wurde storniert."},
 	}
 	msg, ok := messages[status]
 	if !ok || order.User == nil || order.User.StackUserID == "" {
@@ -420,12 +418,20 @@ func (s *Server) sendThirdPartyStatusEmail(r *http.Request, order model.ThirdPar
 	if len(link) > 60 {
 		link = link[:60] + "..."
 	}
-	html := `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">` +
-		`<h2 style="margin:0 0 8px">` + msg.subject + `</h2>` +
-		`<p style="color:#475569;line-height:1.6">Hallo ` + order.User.DisplayName + `,<br/><br/>` + msg.body + `</p>` +
-		`<p style="color:#94a3b8;font-size:13px;margin-top:24px"><a href="` + order.ProductURL + `" style="color:#0066FF">` + link + `</a></p></div>`
+	safeURL := ""
+	if parsed, err := url.Parse(order.ProductURL); err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Hostname() != "" {
+		safeURL = order.ProductURL
+	}
+	linkHTML := html.EscapeString(link)
+	if safeURL != "" {
+		linkHTML = `<a href="` + html.EscapeString(safeURL) + `" style="color:#0066FF">` + html.EscapeString(link) + `</a>`
+	}
+	htmlBody := `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">` +
+		`<h2 style="margin:0 0 8px">` + html.EscapeString(msg.subject) + `</h2>` +
+		`<p style="color:#475569;line-height:1.6">Hallo ` + html.EscapeString(order.User.DisplayName) + `,<br/><br/>` + msg.body + `</p>` +
+		`<p style="color:#94a3b8;font-size:13px;margin-top:24px">` + linkHTML + `</p></div>`
 
-	if err := s.hex.SendEmail(r.Context(), []string{order.User.StackUserID}, msg.subject, html); err != nil {
+	if err := s.hex.SendEmail(r.Context(), []string{order.User.StackUserID}, msg.subject, htmlBody); err != nil {
 		slog.Warn("drittshop-email fehlgeschlagen", "err", err)
 	}
 }

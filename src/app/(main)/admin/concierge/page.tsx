@@ -182,7 +182,11 @@ export default function AdminConciergePage() {
               <div className="text-sm space-y-1 mb-3">
                 <p>
                   <span className="text-mute">Link:</span>{" "}
-                  <a href={o.productUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">{o.productUrl.length > 60 ? o.productUrl.slice(0, 60) + "..." : o.productUrl}</a>
+                  {/^https?:\/\//i.test(o.productUrl) ? (
+                    <a href={o.productUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">{o.productUrl.length > 60 ? o.productUrl.slice(0, 60) + "..." : o.productUrl}</a>
+                  ) : (
+                    <span className="break-all">{o.productUrl}</span>
+                  )}
                 </p>
                 <p><span className="text-mute">Kunde:</span> {o.user.displayName} ({o.user.email})</p>
                 {displayNote(o) && (

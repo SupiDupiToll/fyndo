@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
               "rbankPayoutId" = ${result.id},
               "error" = NULL,
               "completedAt" = ${new Date()}
-          WHERE "id" = ${payout.id}
+          WHERE "id" = ${payout.id} AND "status" = 'PENDING'
           RETURNING "amountCents", "feeCents"
         )
         UPDATE "User"

@@ -76,6 +76,9 @@ export async function POST(request: NextRequest) {
     } catch {
       return NextResponse.json({ error: "Ungueltige URL." }, { status: 400 });
     }
+    if ((parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") || !parsedUrl.hostname) {
+      return NextResponse.json({ error: "Ungueltige URL. Nur http und https sind erlaubt." }, { status: 400 });
+    }
 
     const shopName = parsedUrl.hostname.replace(/^www\./i, "");
     const shopHost = parsedUrl.hostname;

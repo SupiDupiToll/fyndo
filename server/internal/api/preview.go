@@ -31,6 +31,10 @@ var (
 )
 
 func (s *Server) handleThirdPartyPreview(w http.ResponseWriter, r *http.Request) {
+	if !s.previewLimiter.allow(clientIP(r), 30, time.Minute) {
+		writeError(w, http.StatusTooManyRequests, "Zu viele Anfragen. Bitte kurz warten.")
+		return
+	}
 	raw := r.URL.Query().Get("url")
 	if raw == "" {
 		writeError(w, http.StatusBadRequest, "URL-Parameter fehlt.")
@@ -87,7 +91,24 @@ func fetchShopPreview(ctx context.Context, rawURL string) (shopPreview, error) {
 	request.Header.Set("User-Agent", "Mozilla/5.0 (compatible; fyndo/1.0; +https://fyndo.sdtoll.de)")
 	request.Header.Set("Accept", "text/html,application/xhtml+xml")
 
-	client := &http.Client{Timeout: 6 * time.Second}
+	client := &http.Client{
+		Timeout: 6 * time.Second,
+		Transport: &http.Transport{
+			DialContext: safeDialContext,
+		},
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return errors.New("zu viele weiterleitungen")
+			}
+			if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
+				return errURLScheme
+			}
+			if isPrivateHostname(req.URL.Hostname()) {
+				return errURLBlocked
+			}
+			return nil
+		},
+	}
 	response, err := client.Do(request)
 	if err != nil {
 		return fallback, nil
@@ -190,13 +211,48 @@ func normalizeHostname(hostname string) string {
 }
 
 func isPrivateHostname(hostname string) bool {
-	if hostname == "localhost" || hostname == "::1" {
+	lower := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(hostname), "."))
+	if lower == "localhost" || strings.HasSuffix(lower, ".localhost") || lower == "::1" {
 		return true
 	}
-	if ip := net.ParseIP(hostname); ip != nil {
-		return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified()
+	if ip := net.ParseIP(lower); ip != nil {
+		return isBlockedIP(ip)
 	}
 	return false
+}
+
+func isBlockedIP(ip net.IP) bool {
+	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified()
+}
+
+// safeDialContext resolves the host and connects only to public addresses, so
+// DNS rebinding or internal hostnames cannot reach loopback/private networks.
+func safeDialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	if isPrivateHostname(host) {
+		return nil, errURLBlocked
+	}
+	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+	dialer := &net.Dialer{Timeout: 4 * time.Second}
+	var lastErr error = errURLBlocked
+	for _, candidate := range ips {
+		if isBlockedIP(candidate.IP) {
+			continue
+		}
+		conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(candidate.IP.String(), port))
+		if err == nil {
+			return conn, nil
+		}
+		lastErr = err
+	}
+	return nil, lastErr
 }
 
 var _ = metaPropertyRe
